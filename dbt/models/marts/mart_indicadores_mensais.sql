@@ -1,4 +1,4 @@
--- Um painel por mês: exportação de minério de ferro, comércio de cromita (exportação e importação), dólar e chuva.
+-- Um painel por mês: exportação de minério de ferro e de manganês, comércio de cromita (exportação e importação), dólar e chuva.
 with comercio as (
     select
         mes,
@@ -6,7 +6,9 @@ with comercio as (
         sum(fob_usd)   filter (where fluxo = 'export' and produto = 'Minério de ferro')  as ferro_export_fob_usd,
         sum(toneladas) filter (where fluxo = 'export' and produto = 'Cromita')           as cromita_export_t,
         sum(toneladas) filter (where fluxo = 'import' and produto = 'Cromita')           as cromita_import_t,
-        sum(fob_usd)   filter (where fluxo = 'import' and produto = 'Cromita')           as cromita_import_fob_usd
+        sum(fob_usd)   filter (where fluxo = 'import' and produto = 'Cromita')           as cromita_import_fob_usd,
+        sum(toneladas) filter (where fluxo = 'export' and produto = 'Manganês')          as manganes_export_t,
+        sum(fob_usd)   filter (where fluxo = 'export' and produto = 'Manganês')          as manganes_export_fob_usd
     from {{ ref('fct_comercio_minerios_mensal') }}
     where not eh_lote_pequeno
     group by mes
@@ -41,6 +43,8 @@ select
     round(co.cromita_export_t, 1)                                       as cromita_export_t,
     round(co.cromita_import_t, 1)                                       as cromita_import_t,
     round(co.cromita_import_fob_usd / nullif(co.cromita_import_t, 0), 2) as cromita_import_preco_usd_por_t,
+    round(co.manganes_export_t, 1)                                      as manganes_export_t,
+    round(co.manganes_export_fob_usd / nullif(co.manganes_export_t, 0), 2) as manganes_preco_usd_por_t,
     round(c.brl_por_usd_medio, 4)                                       as brl_por_usd_medio,
     round(c.variacao_cambio_no_mes, 4)                                  as variacao_cambio_no_mes,
     ch.chuva_mm,

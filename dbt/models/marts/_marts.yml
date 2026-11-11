@@ -96,6 +96,10 @@ models:
         description: "Cromita importada pelo Brasil no mês, em toneladas."
       - name: cromita_import_preco_usd_por_t
         description: "Preço médio FOB da cromita importada, em dólares por tonelada."
+      - name: manganes_export_t
+        description: "Minério de manganês exportado pelo Brasil no mês, em toneladas."
+      - name: manganes_preco_usd_por_t
+        description: "Preço médio FOB do manganês exportado, em dólares por tonelada."
       - name: brl_por_usd_medio
         description: "Dólar médio do mês."
       - name: variacao_cambio_no_mes

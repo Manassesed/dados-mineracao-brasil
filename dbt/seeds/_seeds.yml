@@ -2,7 +2,7 @@ version: 2
 
 seeds:
   - name: produtos_ncm
-    description: "Tabela de referência: quais códigos NCM são os produtos da empresa (minério de ferro e cromita). É a fonte única dessa regra: a ingestão e os modelos leem daqui."
+    description: "Tabela de referência: quais códigos NCM são os produtos da empresa (minério de ferro, cromita e manganês). É a fonte única dessa regra: a ingestão e os modelos leem daqui."
     meta:
       dono: "Comercial (a confirmar)"
       classificacao: "publico"
@@ -18,6 +18,6 @@ seeds:
           - not_null
           - accepted_values:
               arguments:
-                values: ["Minério de ferro", "Cromita"]
+                values: ["Minério de ferro", "Cromita", "Manganês"]
       - name: subproduto
         description: "Tipo dentro do produto, como na descrição do NCM."

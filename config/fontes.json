@@ -1,4 +1,4 @@
-{
+﻿{
   "_comentario": "Configuração das fontes públicas. Nenhuma fonte exige chave ou senha.",
   "periodo_inicio": "2023-01-01",
   "cambio": {
@@ -6,7 +6,7 @@
     "serie_sgs": 1
   },
   "comex": {
-    "descricao": "Exportações e importações brasileiras de minério de ferro e cromita (Comex Stat / MDIC)",
+    "descricao": "Exportações e importações brasileiras de minério de ferro, cromita e manganês (Comex Stat / MDIC)",
     "tabela_produtos": "dbt/seeds/produtos_ncm.csv",
     "fluxos": ["export", "import"]
   },

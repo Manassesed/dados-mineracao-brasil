@@ -21,7 +21,8 @@ import requests
 
 RAIZ = Path(__file__).resolve().parent.parent
 BANCO = RAIZ / "dados" / "aama_dados.duckdb"
-CONFIG = json.loads((RAIZ / "config" / "fontes.json").read_text(encoding="utf-8"))
+# utf-8-sig aceita o arquivo com ou sem BOM (editores do Windows às vezes acrescentam um).
+CONFIG = json.loads((RAIZ / "config" / "fontes.json").read_text(encoding="utf-8-sig"))
 TIMEOUT = 60
 AGORA = datetime.now(timezone.utc)
 
@@ -39,7 +40,7 @@ def baixar_cambio() -> list[dict]:
 
 def ncms_dos_produtos() -> list[str]:
     """Os NCMs vêm da tabela de referência do dbt (seeds/produtos_ncm.csv): uma regra, um lugar."""
-    with open(RAIZ / CONFIG["comex"]["tabela_produtos"], encoding="utf-8") as arquivo:
+    with open(RAIZ / CONFIG["comex"]["tabela_produtos"], encoding="utf-8-sig") as arquivo:
         return [linha["ncm"] for linha in csv.DictReader(arquivo)]
 
 

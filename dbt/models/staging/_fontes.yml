@@ -1,4 +1,4 @@
-version: 2
+﻿version: 2
 
 sources:
   - name: raw
@@ -24,7 +24,7 @@ sources:
             data_tests: [not_null]
 
       - name: comex_minerios
-        description: "Exportações e importações brasileiras de minério de ferro e cromita por mês, NCM e país (Comex Stat / MDIC). Os NCMs vêm do seed produtos_ncm."
+        description: "Exportações e importações brasileiras de minério de ferro, cromita e manganês por mês, NCM e país (Comex Stat / MDIC). Os NCMs vêm do seed produtos_ncm."
         meta: {fonte_url: "https://api-comexstat.mdic.gov.br/general", atualizacao: "mensal, com cerca de 1 mês de atraso", observacao: "a API aplica o intervalo de meses a cada ano; a ingestão consulta ano a ano"}
         columns:
           - name: fluxo
