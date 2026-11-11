@@ -10,6 +10,10 @@
     "tabela_produtos": "dbt/seeds/produtos_ncm.csv",
     "fluxos": ["export", "import"]
   },
+  "ferro_internacional": {
+    "descricao": "Preço global do minério de ferro (FMI, CFR China, 62% Fe, US$ por tonelada seca), série mensal PIORECRUSDM publicada no FRED",
+    "serie_fred": "PIORECRUSDM"
+  },
   "chuva": {
     "descricao": "Chuva diária (Open-Meteo, dados históricos). Ajuste para as coordenadas da mina.",
     "local": "Marabá-PA (exemplo, trocar pelo local da mina)",

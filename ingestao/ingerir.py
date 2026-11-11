@@ -108,10 +108,22 @@ def baixar_chuva() -> list[dict]:
     ]
 
 
+def baixar_ferro_internacional() -> list[dict]:
+    """Preço global do minério de ferro do FMI, republicado pelo FRED (St. Louis Fed) em CSV público, sem chave."""
+    url = "https://fred.stlouisfed.org/graph/fredgraph.csv"
+    params = {"id": CONFIG["ferro_internacional"]["serie_fred"], "cosd": CONFIG["periodo_inicio"]}
+    resposta = requests.get(url, params=params, timeout=TIMEOUT)
+    resposta.raise_for_status()
+    linhas = list(csv.DictReader(resposta.text.splitlines()))
+    serie = CONFIG["ferro_internacional"]["serie_fred"]
+    return [{"data": l["observation_date"], "valor": l[serie], "_url": resposta.url} for l in linhas]
+
+
 FONTES = {
     "cambio_usd": ("Banco Central do Brasil - SGS", baixar_cambio),
     "comex_minerios": ("Comex Stat - MDIC", baixar_comex),
     "chuva_diaria": ("Open-Meteo", baixar_chuva),
+    "ferro_internacional": ("FMI via FRED (St. Louis Fed)", baixar_ferro_internacional),
 }
 
 

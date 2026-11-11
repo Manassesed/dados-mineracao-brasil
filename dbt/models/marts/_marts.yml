@@ -96,6 +96,23 @@ models:
           - entre:
               arguments: {minimo: 1, maximo: 2000}
 
+  - name: mart_ferro_brasil_vs_mundo
+    description: "Preço internacional do minério de ferro (FMI, CFR China, 62% Fe, tonelada seca) contra o FOB brasileiro dos finos e granulado, por mês. A diferença inclui frete até a China, umidade e teor; não é só desconto comercial."
+    meta:
+      uso: "Painel: pergunta 'o Brasil vende com desconto lá fora?'"
+    columns:
+      - name: mes
+        data_tests: [not_null, unique]
+      - name: preco_internacional_usd_t
+        description: "Preço internacional, US$ por tonelada seca, CFR China."
+        data_tests:
+          - entre:
+              arguments: {minimo: 20, maximo: 400}
+      - name: fob_brasil_usd_t
+        description: "Preço FOB médio dos finos e granulado exportados pelo Brasil, US$ por tonelada."
+      - name: brasil_em_pct_do_internacional
+        description: "FOB brasileiro como porcentagem do preço internacional."
+
   - name: mart_alertas_dolar
     description: "Dias em que o dólar variou mais de 5% contra o dia útil anterior, do mais recente para o mais antigo. Pode ser choque real de mercado ou falha na fonte: conferir antes de usar."
     meta:
