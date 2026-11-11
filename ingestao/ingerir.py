@@ -37,35 +37,46 @@ def baixar_cambio() -> list[dict]:
 
 
 def baixar_comex() -> list[dict]:
-    """Comex Stat: exportações por mês, NCM e país de destino."""
+    """Comex Stat: exportações por mês, NCM e país de destino.
+
+    Atenção (descoberto em 11/11/2026): a API aplica o intervalo de MESES a cada ano, e não como período contínuo.
+    "2023-01 até 2026-11" devolve só janeiro a novembro de cada ano, e os dezembros somem. Por isso a consulta
+    é feita ano a ano, de janeiro a dezembro (no ano corrente, até o mês atual).
+    """
     url = "https://api-comexstat.mdic.gov.br/general"
     inicio = date.fromisoformat(CONFIG["periodo_inicio"])
-    corpo = {
-        "flow": "export",
-        "monthDetail": True,
-        "period": {"from": inicio.strftime("%Y-%m"), "to": date.today().strftime("%Y-%m")},
-        "filters": [{"filter": "ncm", "values": CONFIG["comex"]["ncms"]}],
-        "details": ["ncm", "country"],
-        "metrics": ["metricFOB", "metricKG"],
-    }
-    # O Comex Stat limita a frequência de consultas (HTTP 429): espera e tenta de novo, até 4 vezes.
-    for tentativa in range(5):
-        resposta = requests.post(url, json=corpo, timeout=TIMEOUT)
-        if resposta.status_code != 429 or tentativa == 4:
-            break
-        espera = int(resposta.headers.get("Retry-After", 15 * (tentativa + 1)))
-        print(f"      comex: limite de consultas, aguardando {espera}s")
-        time.sleep(espera)
-    resposta.raise_for_status()
-    linhas = resposta.json()["data"]["list"]
-    return [
-        {
-            "ano": l["year"], "mes": l["monthNumber"], "ncm": l["coNcm"], "ncm_descricao": l["ncm"],
-            "pais": l["country"], "fob_usd": l["metricFOB"], "peso_kg": l["metricKG"],
-            "_url": url + " " + json.dumps(corpo, ensure_ascii=False),
+    hoje = date.today()
+    linhas_saida: list[dict] = []
+    for ano in range(inicio.year, hoje.year + 1):
+        mes_ini = inicio.month if ano == inicio.year else 1
+        mes_fim = hoje.month if ano == hoje.year else 12
+        corpo = {
+            "flow": "export",
+            "monthDetail": True,
+            "period": {"from": f"{ano}-{mes_ini:02d}", "to": f"{ano}-{mes_fim:02d}"},
+            "filters": [{"filter": "ncm", "values": CONFIG["comex"]["ncms"]}],
+            "details": ["ncm", "country"],
+            "metrics": ["metricFOB", "metricKG"],
         }
-        for l in linhas
-    ]
+        # O Comex Stat limita a frequência de consultas (HTTP 429): espera e tenta de novo, até 4 vezes.
+        for tentativa in range(5):
+            resposta = requests.post(url, json=corpo, timeout=TIMEOUT)
+            if resposta.status_code != 429 or tentativa == 4:
+                break
+            espera = int(resposta.headers.get("Retry-After", 15 * (tentativa + 1)))
+            print(f"      comex {ano}: limite de consultas, aguardando {espera}s")
+            time.sleep(espera)
+        resposta.raise_for_status()
+        linhas_saida += [
+            {
+                "ano": l["year"], "mes": l["monthNumber"], "ncm": l["coNcm"], "ncm_descricao": l["ncm"],
+                "pais": l["country"], "fob_usd": l["metricFOB"], "peso_kg": l["metricKG"],
+                "_url": url + " " + json.dumps(corpo, ensure_ascii=False),
+            }
+            for l in resposta.json()["data"]["list"]
+        ]
+        time.sleep(3)  # uma pausa curta entre os anos, para não estourar o limite da API
+    return linhas_saida
 
 
 def baixar_chuva() -> list[dict]:
