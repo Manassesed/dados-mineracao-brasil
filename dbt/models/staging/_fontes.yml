@@ -54,6 +54,24 @@ sources:
             description: "Data, formato aaaa-mm-dd."
             data_tests: [not_null, unique]
 
+      - name: comex_estado_porto
+        description: "Exportação de minério de ferro, cromita e manganês por mês, NCM, estado de origem do produto e unidade da Receita Federal de despacho (porto ou alfândega), Comex Stat."
+        meta: {fonte_url: "https://api-comexstat.mdic.gov.br/general", atualizacao: "mensal, com cerca de 1 mês de atraso"}
+        columns:
+          - name: ncm
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: ref('produtos_ncm')
+                    field: ncm
+          - name: uf
+            description: "Estado de origem do produto."
+            data_tests: [not_null]
+          - name: urf
+            description: "Unidade da Receita Federal de despacho, com código (ex.: '0717800 - PORTO DE ITAGUAI')."
+            data_tests: [not_null]
+
       - name: ferro_internacional
         description: "Preço global do minério de ferro, mensal (FMI, série PIORECRUSDM via FRED): CFR China, 62% de ferro, US$ por tonelada seca."
         meta: {fonte_url: "https://fred.stlouisfed.org/series/PIORECRUSDM", atualizacao: "mensal, com cerca de 1 mês de atraso", licenca: "dado público do FMI"}

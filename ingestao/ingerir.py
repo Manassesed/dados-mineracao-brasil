@@ -108,6 +108,45 @@ def baixar_chuva() -> list[dict]:
     ]
 
 
+def baixar_comex_estado_porto() -> list[dict]:
+    """Comex Stat: exportação por mês, NCM, estado de origem do produto e unidade da Receita Federal (porto) de saída.
+    Consulta ano a ano pelo mesmo motivo de baixar_comex (a API aplica o intervalo de meses a cada ano)."""
+    url = "https://api-comexstat.mdic.gov.br/general"
+    inicio = date.fromisoformat(CONFIG["periodo_inicio"])
+    hoje = date.today()
+    ncms = ncms_dos_produtos()
+    linhas_saida: list[dict] = []
+    for ano in range(inicio.year, hoje.year + 1):
+        mes_ini = inicio.month if ano == inicio.year else 1
+        mes_fim = hoje.month if ano == hoje.year else 12
+        corpo = {
+            "flow": "export",
+            "monthDetail": True,
+            "period": {"from": f"{ano}-{mes_ini:02d}", "to": f"{ano}-{mes_fim:02d}"},
+            "filters": [{"filter": "ncm", "values": ncms}],
+            "details": ["ncm", "state", "urf"],
+            "metrics": ["metricFOB", "metricKG"],
+        }
+        for tentativa in range(6):
+            resposta = requests.post(url, json=corpo, timeout=TIMEOUT)
+            if resposta.status_code != 429 or tentativa == 5:
+                break
+            espera = int(resposta.headers.get("Retry-After", 15 * (tentativa + 1)))
+            print(f"      comex estado/porto {ano}: limite de consultas, aguardando {espera}s")
+            time.sleep(espera)
+        resposta.raise_for_status()
+        linhas_saida += [
+            {
+                "ano": l["year"], "mes": l["monthNumber"], "ncm": l["coNcm"], "uf": l["state"], "urf": l["urf"],
+                "fob_usd": l["metricFOB"], "peso_kg": l["metricKG"],
+                "_url": url + " " + json.dumps(corpo, ensure_ascii=False),
+            }
+            for l in resposta.json()["data"]["list"]
+        ]
+        time.sleep(4)
+    return linhas_saida
+
+
 def baixar_ferro_internacional() -> list[dict]:
     """Preço global do minério de ferro do FMI, republicado pelo FRED (St. Louis Fed) em CSV público, sem chave."""
     url = "https://fred.stlouisfed.org/graph/fredgraph.csv"
@@ -122,6 +161,7 @@ def baixar_ferro_internacional() -> list[dict]:
 FONTES = {
     "cambio_usd": ("Banco Central do Brasil - SGS", baixar_cambio),
     "comex_minerios": ("Comex Stat - MDIC", baixar_comex),
+    "comex_estado_porto": ("Comex Stat - MDIC", baixar_comex_estado_porto),
     "chuva_diaria": ("Open-Meteo", baixar_chuva),
     "ferro_internacional": ("FMI via FRED (St. Louis Fed)", baixar_ferro_internacional),
 }
