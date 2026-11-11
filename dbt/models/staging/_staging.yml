@@ -14,14 +14,17 @@ models:
           - entre:
               arguments: {minimo: 1, maximo: 20}
 
-  - name: stg_comex_manganes
-    description: "Exportações de manganês por mês, NCM e país, com tipos corretos."
+  - name: stg_comex_minerios
+    description: "Exportações e importações de minério de ferro e cromita por mês, NCM e país, com tipos corretos e o produto vindo da tabela de referência."
     data_tests:
       - combinacao_unica:
-          arguments: {colunas: ["mes", "ncm", "pais"]}
+          arguments: {colunas: ["fluxo", "mes", "ncm", "pais"]}
     columns:
       - name: mes
         description: "Primeiro dia do mês de referência."
+        data_tests: [not_null]
+      - name: produto
+        description: "Produto da empresa, pela tabela produtos_ncm. Vazio aqui significaria um NCM fora da tabela."
         data_tests: [not_null]
       - name: fob_usd
         description: "Valor FOB em dólares."

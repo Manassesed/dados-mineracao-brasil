@@ -23,19 +23,27 @@ sources:
             description: "Reais por dólar, com ponto decimal."
             data_tests: [not_null]
 
-      - name: comex_manganes
-        description: "Exportações brasileiras de minério de manganês por mês, NCM e país de destino (Comex Stat / MDIC)."
-        meta: {fonte_url: "https://api-comexstat.mdic.gov.br/general", atualizacao: "mensal, com cerca de 1 mês de atraso"}
+      - name: comex_minerios
+        description: "Exportações e importações brasileiras de minério de ferro e cromita por mês, NCM e país (Comex Stat / MDIC). Os NCMs vêm do seed produtos_ncm."
+        meta: {fonte_url: "https://api-comexstat.mdic.gov.br/general", atualizacao: "mensal, com cerca de 1 mês de atraso", observacao: "a API aplica o intervalo de meses a cada ano; a ingestão consulta ano a ano"}
         columns:
-          - name: ncm
-            description: "Código NCM do produto."
+          - name: fluxo
+            description: "export ou import."
             data_tests:
               - not_null
               - accepted_values:
                   arguments:
-                    values: ["26020010", "26020090"]
+                    values: ["export", "import"]
+          - name: ncm
+            description: "Código NCM do produto. Todo NCM recebido precisa estar na tabela de produtos."
+            data_tests:
+              - not_null
+              - relationships:
+                  arguments:
+                    to: ref('produtos_ncm')
+                    field: ncm
           - name: pais
-            description: "País de destino."
+            description: "País de destino (exportação) ou de origem (importação)."
             data_tests: [not_null]
 
       - name: chuva_diaria

@@ -1,9 +1,11 @@
--- Completude (alerta): todo mês entre o primeiro e o último publicado deve ter exportação de manganês.
--- Um mês sem nenhuma linha é suspeito: pode ser falha na consulta à API, e não ausência real de exportação.
+-- Completude (alerta): a exportação de minério de ferro precisa ter dado em todo mês entre o primeiro e o último publicado.
+-- O Brasil exporta minério de ferro todo mês; um mês sem linha indica falha na consulta à API (foi assim que os dezembros sumiram).
+-- A cromita fica de fora: o Brasil exporta pouca cromita, e meses sem embarque são normais.
 {{ config(severity='warn') }}
 
 with meses_com_dado as (
-    select distinct mes from {{ ref('stg_comex_manganes') }}
+    select distinct mes from {{ ref('stg_comex_minerios') }}
+    where fluxo = 'export' and produto = 'Minério de ferro'
 ),
 
 calendario as (

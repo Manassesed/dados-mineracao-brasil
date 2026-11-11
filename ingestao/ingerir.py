@@ -9,6 +9,7 @@ Regras de governança desta camada:
 """
 from __future__ import annotations
 
+import csv
 import json
 import sys
 import time
@@ -36,8 +37,14 @@ def baixar_cambio() -> list[dict]:
     return [{"data": l["data"], "valor": l["valor"], "_url": resposta.url} for l in resposta.json()]
 
 
+def ncms_dos_produtos() -> list[str]:
+    """Os NCMs vêm da tabela de referência do dbt (seeds/produtos_ncm.csv): uma regra, um lugar."""
+    with open(RAIZ / CONFIG["comex"]["tabela_produtos"], encoding="utf-8") as arquivo:
+        return [linha["ncm"] for linha in csv.DictReader(arquivo)]
+
+
 def baixar_comex() -> list[dict]:
-    """Comex Stat: exportações por mês, NCM e país de destino.
+    """Comex Stat: exportações e importações por mês, NCM e país (destino ou origem).
 
     Atenção (descoberto em 11/11/2026): a API aplica o intervalo de MESES a cada ano, e não como período contínuo.
     "2023-01 até 2026-11" devolve só janeiro a novembro de cada ano, e os dezembros somem. Por isso a consulta
@@ -46,36 +53,38 @@ def baixar_comex() -> list[dict]:
     url = "https://api-comexstat.mdic.gov.br/general"
     inicio = date.fromisoformat(CONFIG["periodo_inicio"])
     hoje = date.today()
+    ncms = ncms_dos_produtos()
     linhas_saida: list[dict] = []
-    for ano in range(inicio.year, hoje.year + 1):
-        mes_ini = inicio.month if ano == inicio.year else 1
-        mes_fim = hoje.month if ano == hoje.year else 12
-        corpo = {
-            "flow": "export",
-            "monthDetail": True,
-            "period": {"from": f"{ano}-{mes_ini:02d}", "to": f"{ano}-{mes_fim:02d}"},
-            "filters": [{"filter": "ncm", "values": CONFIG["comex"]["ncms"]}],
-            "details": ["ncm", "country"],
-            "metrics": ["metricFOB", "metricKG"],
-        }
-        # O Comex Stat limita a frequência de consultas (HTTP 429): espera e tenta de novo, até 4 vezes.
-        for tentativa in range(5):
-            resposta = requests.post(url, json=corpo, timeout=TIMEOUT)
-            if resposta.status_code != 429 or tentativa == 4:
-                break
-            espera = int(resposta.headers.get("Retry-After", 15 * (tentativa + 1)))
-            print(f"      comex {ano}: limite de consultas, aguardando {espera}s")
-            time.sleep(espera)
-        resposta.raise_for_status()
-        linhas_saida += [
-            {
-                "ano": l["year"], "mes": l["monthNumber"], "ncm": l["coNcm"], "ncm_descricao": l["ncm"],
-                "pais": l["country"], "fob_usd": l["metricFOB"], "peso_kg": l["metricKG"],
-                "_url": url + " " + json.dumps(corpo, ensure_ascii=False),
+    for fluxo in CONFIG["comex"]["fluxos"]:
+        for ano in range(inicio.year, hoje.year + 1):
+            mes_ini = inicio.month if ano == inicio.year else 1
+            mes_fim = hoje.month if ano == hoje.year else 12
+            corpo = {
+                "flow": fluxo,
+                "monthDetail": True,
+                "period": {"from": f"{ano}-{mes_ini:02d}", "to": f"{ano}-{mes_fim:02d}"},
+                "filters": [{"filter": "ncm", "values": ncms}],
+                "details": ["ncm", "country"],
+                "metrics": ["metricFOB", "metricKG"],
             }
-            for l in resposta.json()["data"]["list"]
-        ]
-        time.sleep(3)  # uma pausa curta entre os anos, para não estourar o limite da API
+            # O Comex Stat limita a frequência de consultas (HTTP 429): espera e tenta de novo, até 5 vezes.
+            for tentativa in range(6):
+                resposta = requests.post(url, json=corpo, timeout=TIMEOUT)
+                if resposta.status_code != 429 or tentativa == 5:
+                    break
+                espera = int(resposta.headers.get("Retry-After", 15 * (tentativa + 1)))
+                print(f"      comex {fluxo} {ano}: limite de consultas, aguardando {espera}s")
+                time.sleep(espera)
+            resposta.raise_for_status()
+            linhas_saida += [
+                {
+                    "fluxo": fluxo, "ano": l["year"], "mes": l["monthNumber"], "ncm": l["coNcm"], "ncm_descricao": l["ncm"],
+                    "pais": l["country"], "fob_usd": l["metricFOB"], "peso_kg": l["metricKG"],
+                    "_url": url + " " + json.dumps(corpo, ensure_ascii=False),
+                }
+                for l in resposta.json()["data"]["list"]
+            ]
+            time.sleep(4)  # pausa entre consultas, para não estourar o limite da API
     return linhas_saida
 
 
@@ -100,7 +109,7 @@ def baixar_chuva() -> list[dict]:
 
 FONTES = {
     "cambio_usd": ("Banco Central do Brasil - SGS", baixar_cambio),
-    "comex_manganes": ("Comex Stat - MDIC", baixar_comex),
+    "comex_minerios": ("Comex Stat - MDIC", baixar_comex),
     "chuva_diaria": ("Open-Meteo", baixar_chuva),
 }
 
@@ -120,6 +129,8 @@ def main() -> int:
     BANCO.parent.mkdir(exist_ok=True)
     con = duckdb.connect(str(BANCO))
     con.execute("CREATE SCHEMA IF NOT EXISTS raw")
+    # Tabela antiga do estudo com manganês (produto errado, corrigido em 11/11/2026): substituída por raw.comex_minerios.
+    con.execute("DROP TABLE IF EXISTS raw.comex_manganes")
     con.execute("""CREATE TABLE IF NOT EXISTS raw._log_ingestao (
         tabela VARCHAR, fonte VARCHAR, linhas INTEGER, status VARCHAR, erro VARCHAR, executado_em TIMESTAMPTZ)""")
 

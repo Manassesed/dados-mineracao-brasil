@@ -1,47 +1,65 @@
 version: 2
 
 models:
-  - name: fct_exportacao_manganes_mensal
-    description: "Exportação brasileira de minério de manganês por mês e país de destino, com preço médio por tonelada e valor estimado em reais."
+  - name: fct_comercio_minerios_mensal
+    description: "Comércio exterior brasileiro de minério de ferro e cromita por mês, fluxo (exportação ou importação), produto e país, com preço médio por tonelada e valor estimado em reais."
     meta:
-      uso: "Power BI: mercado de manganês, ranking de destinos, preço por tonelada"
+      uso: "Power BI: mercado de ferro e cromita, ranking de destinos e origens, preço por tonelada"
     data_tests:
       - combinacao_unica:
-          arguments: {colunas: ["mes", "pais"]}
+          arguments: {colunas: ["fluxo", "mes", "produto", "pais"]}
     columns:
+      - name: fluxo
+        description: "export (exportação) ou import (importação)."
+        data_tests: [not_null]
       - name: mes
         description: "Primeiro dia do mês de referência."
         data_tests: [not_null]
+      - name: produto
+        description: "Minério de ferro ou Cromita."
+        data_tests: [not_null]
       - name: pais
-        description: "País de destino."
+        description: "País de destino (exportação) ou de origem (importação)."
         data_tests: [not_null]
       - name: toneladas
-        description: "Peso exportado, em toneladas."
+        description: "Peso, em toneladas."
       - name: fob_usd
         description: "Valor FOB em dólares."
       - name: eh_amostra
-        description: "Envio abaixo de 1 tonelada (amostra). Encontrado pelo teste de preço: 6 envios de poucos kg com valor alto."
+        description: "Envio abaixo de 1 tonelada (amostra). Regra criada quando o teste de preço reprovou amostras de poucos kg com valor alto."
+        data_tests: [not_null]
+      - name: eh_lote_pequeno
+        description: "Envio abaixo de 10 toneladas. Regra criada em 11/11/2026, quando o teste de preço reprovou 9 lotes reais de 1 a 4 t (cromita para o Equador a ~US$ 4.000/t). São vendas reais, mas ficam fora das médias de preço do minério a granel."
         data_tests: [not_null]
       - name: preco_usd_por_t
         description: "Preço médio FOB por tonelada, em dólares. Vazio para amostras."
         data_tests:
           - entre:
               arguments: {minimo: 1, maximo: 2000}
+              config:
+                where: "not eh_lote_pequeno"
       - name: brl_por_usd_medio
         description: "Média das cotações diárias do dólar no mês."
       - name: fob_brl_estimado
         description: "Valor FOB convertido pelo dólar médio do mês. Estimativa: não é o valor contábil."
 
   - name: mart_preco_vs_dolar
-    description: "Pergunta de negócio: o preço do manganês acompanha o dólar? Uma linha por mês, com preço médio ponderado por tonelada (sem amostras), dólar médio e variações mês a mês."
+    description: "Pergunta de negócio: o preço dos nossos produtos acompanha o dólar? Uma linha por mês, fluxo e produto, com preço médio ponderado por tonelada (sem amostras), dólar médio e variações mês a mês."
     meta:
-      uso: "Power BI: gráfico de preço por tonelada contra o dólar; análise de correlação"
+      uso: "Power BI: preço por tonelada contra o dólar, por produto; análise de correlação"
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["fluxo", "produto", "mes"]}
     columns:
+      - name: fluxo
+        description: "export ou import."
+      - name: produto
+        description: "Minério de ferro ou Cromita."
       - name: mes
         description: "Primeiro dia do mês."
-        data_tests: [not_null, unique]
+        data_tests: [not_null]
       - name: toneladas
-        description: "Toneladas exportadas no mês (sem amostras)."
+        description: "Toneladas no mês (sem amostras)."
         data_tests:
           - maior_que:
               arguments: {valor: 0}
@@ -56,22 +74,28 @@ models:
       - name: preco_brl_por_t
         description: "Preço por tonelada convertido para reais pelo dólar médio do mês."
       - name: var_preco_usd_pct
-        description: "Variação do preço em dólar contra o mês anterior, em %."
+        description: "Variação do preço em dólar contra o mês anterior com dado, em %."
       - name: var_dolar_pct
-        description: "Variação do dólar médio contra o mês anterior, em %."
+        description: "Variação do dólar médio contra o mês anterior com dado, em %."
 
   - name: mart_indicadores_mensais
-    description: "Uma linha por mês, juntando exportação total de manganês do Brasil, câmbio e chuva no local configurado."
+    description: "Uma linha por mês: exportação de minério de ferro, exportação e importação de cromita, câmbio e chuva no local configurado."
     meta:
       uso: "Power BI: visão mensal de mercado, câmbio e clima"
     columns:
       - name: mes
         description: "Primeiro dia do mês."
         data_tests: [not_null, unique]
-      - name: exportacao_brasil_t
-        description: "Total exportado de manganês pelo Brasil no mês, em toneladas. Vazio enquanto o Comex Stat não publica o mês."
-      - name: preco_medio_usd_por_t
-        description: "Preço médio FOB por tonelada no mês."
+      - name: ferro_export_t
+        description: "Minério de ferro exportado pelo Brasil no mês, em toneladas."
+      - name: ferro_preco_usd_por_t
+        description: "Preço médio FOB do minério de ferro exportado, em dólares por tonelada."
+      - name: cromita_export_t
+        description: "Cromita exportada pelo Brasil no mês, em toneladas."
+      - name: cromita_import_t
+        description: "Cromita importada pelo Brasil no mês, em toneladas."
+      - name: cromita_import_preco_usd_por_t
+        description: "Preço médio FOB da cromita importada, em dólares por tonelada."
       - name: brl_por_usd_medio
         description: "Dólar médio do mês."
       - name: variacao_cambio_no_mes
@@ -80,5 +104,5 @@ models:
         description: "Chuva acumulada no mês no local configurado, em milímetros."
       - name: dias_chuva_forte
         description: "Dias com 10 mm ou mais de chuva."
-      - name: exportacao_publicada
+      - name: comercio_publicado
         description: "Indica se o Comex Stat já publicou o mês."

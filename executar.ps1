@@ -10,7 +10,7 @@ try {
     if ($LASTEXITCODE -ne 0) { Write-Host "Alguma fonte falhou; veja raw._log_ingestao. Os dados anteriores dessa fonte foram mantidos." }
 
     Set-Location (Join-Path $raiz 'dbt')
-    Write-Host "== 2/5 dbt build (modelos + testes de qualidade) =="
+    Write-Host "== 2/5 dbt build (tabela de produtos, modelos e testes de qualidade) =="
     ..\.venv\Scripts\dbt.exe build --profiles-dir .
     Write-Host "== 3/5 Frescor das fontes =="
     ..\.venv\Scripts\dbt.exe source freshness --profiles-dir .

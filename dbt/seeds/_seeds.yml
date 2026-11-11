@@ -1,0 +1,23 @@
+version: 2
+
+seeds:
+  - name: produtos_ncm
+    description: "Tabela de referência: quais códigos NCM são os produtos da empresa (minério de ferro e cromita). É a fonte única dessa regra: a ingestão e os modelos leem daqui."
+    meta:
+      dono: "Comercial (a confirmar)"
+      classificacao: "publico"
+    config:
+      column_types: {ncm: varchar, produto: varchar, subproduto: varchar}
+    columns:
+      - name: ncm
+        description: "Código NCM de 8 dígitos."
+        data_tests: [not_null, unique]
+      - name: produto
+        description: "Produto da empresa."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Minério de ferro", "Cromita"]
+      - name: subproduto
+        description: "Tipo dentro do produto, como na descrição do NCM."

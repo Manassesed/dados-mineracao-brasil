@@ -6,8 +6,9 @@
     "serie_sgs": 1
   },
   "comex": {
-    "descricao": "Exportações brasileiras de minério de manganês (Comex Stat / MDIC)",
-    "ncms": ["26020010", "26020090"]
+    "descricao": "Exportações e importações brasileiras de minério de ferro e cromita (Comex Stat / MDIC)",
+    "tabela_produtos": "dbt/seeds/produtos_ncm.csv",
+    "fluxos": ["export", "import"]
   },
   "chuva": {
     "descricao": "Chuva diária (Open-Meteo, dados históricos). Ajuste para as coordenadas da mina.",
