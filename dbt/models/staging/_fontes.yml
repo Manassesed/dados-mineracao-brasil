@@ -1,0 +1,51 @@
+version: 2
+
+sources:
+  - name: raw
+    description: "Camada bruta gravada por ingestao/ingerir.py. Texto como veio da fonte, com origem e data de ingestão."
+    schema: raw
+    loaded_at_field: _ingerido_em
+    freshness:
+      warn_after: {count: 7, period: day}
+      error_after: {count: 30, period: day}
+    meta:
+      classificacao: "publico"
+      licenca: "Dados abertos governamentais e Open-Meteo (CC BY 4.0)"
+    tables:
+      - name: cambio_usd
+        description: "Dólar comercial, venda, cotação diária. Banco Central do Brasil, SGS série 1."
+        meta: {fonte_url: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados", atualizacao: "diária, dias úteis"}
+        columns:
+          - name: data
+            description: "Data da cotação, formato dd/mm/aaaa."
+            data_tests: [not_null, unique]
+          - name: valor
+            description: "Reais por dólar, com ponto decimal."
+            data_tests: [not_null]
+
+      - name: comex_manganes
+        description: "Exportações brasileiras de minério de manganês por mês, NCM e país de destino (Comex Stat / MDIC)."
+        meta: {fonte_url: "https://api-comexstat.mdic.gov.br/general", atualizacao: "mensal, com cerca de 1 mês de atraso"}
+        columns:
+          - name: ncm
+            description: "Código NCM do produto."
+            data_tests:
+              - not_null
+              - accepted_values:
+                  arguments:
+                    values: ["26020010", "26020090"]
+          - name: pais
+            description: "País de destino."
+            data_tests: [not_null]
+
+      - name: chuva_diaria
+        description: "Chuva diária acumulada no ponto configurado em config/fontes.json (Open-Meteo, arquivo histórico)."
+        meta: {fonte_url: "https://archive-api.open-meteo.com/v1/archive", atualizacao: "diária, com cerca de 5 dias de atraso"}
+        columns:
+          - name: data
+            description: "Data, formato aaaa-mm-dd."
+            data_tests: [not_null, unique]
+
+      - name: _log_ingestao
+        description: "Registro de cada execução da ingestão: tabela, linhas, status e erro."
+        loaded_at_field: executado_em

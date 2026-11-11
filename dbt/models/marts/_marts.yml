@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: fct_exportacao_manganes_mensal
+    description: "Exportação brasileira de minério de manganês por mês e país de destino, com preço médio por tonelada e valor estimado em reais."
+    meta:
+      uso: "Power BI: mercado de manganês, ranking de destinos, preço por tonelada"
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["mes", "pais"]}
+    columns:
+      - name: mes
+        description: "Primeiro dia do mês de referência."
+        data_tests: [not_null]
+      - name: pais
+        description: "País de destino."
+        data_tests: [not_null]
+      - name: toneladas
+        description: "Peso exportado, em toneladas."
+      - name: fob_usd
+        description: "Valor FOB em dólares."
+      - name: eh_amostra
+        description: "Envio abaixo de 1 tonelada (amostra). Encontrado pelo teste de preço: 6 envios de poucos kg com valor alto."
+        data_tests: [not_null]
+      - name: preco_usd_por_t
+        description: "Preço médio FOB por tonelada, em dólares. Vazio para amostras."
+        data_tests:
+          - entre:
+              arguments: {minimo: 1, maximo: 2000}
+      - name: brl_por_usd_medio
+        description: "Média das cotações diárias do dólar no mês."
+      - name: fob_brl_estimado
+        description: "Valor FOB convertido pelo dólar médio do mês. Estimativa: não é o valor contábil."
+
+  - name: mart_indicadores_mensais
+    description: "Uma linha por mês, juntando exportação total de manganês do Brasil, câmbio e chuva no local configurado."
+    meta:
+      uso: "Power BI: visão mensal de mercado, câmbio e clima"
+    columns:
+      - name: mes
+        description: "Primeiro dia do mês."
+        data_tests: [not_null, unique]
+      - name: exportacao_brasil_t
+        description: "Total exportado de manganês pelo Brasil no mês, em toneladas. Vazio enquanto o Comex Stat não publica o mês."
+      - name: preco_medio_usd_por_t
+        description: "Preço médio FOB por tonelada no mês."
+      - name: brl_por_usd_medio
+        description: "Dólar médio do mês."
+      - name: variacao_cambio_no_mes
+        description: "Diferença entre a maior e a menor cotação do mês (reais)."
+      - name: chuva_mm
+        description: "Chuva acumulada no mês no local configurado, em milímetros."
+      - name: dias_chuva_forte
+        description: "Dias com 10 mm ou mais de chuva."
+      - name: exportacao_publicada
+        description: "Indica se o Comex Stat já publicou o mês."

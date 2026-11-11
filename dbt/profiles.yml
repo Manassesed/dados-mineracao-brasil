@@ -1,0 +1,7 @@
+aama_dados:
+  target: local
+  outputs:
+    local:
+      type: duckdb
+      path: "../dados/aama_dados.duckdb"
+      threads: 1

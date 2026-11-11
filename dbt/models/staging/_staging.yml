@@ -1,0 +1,48 @@
+version: 2
+
+models:
+  - name: stg_cambio_usd
+    description: "Cotação diária do dólar com tipos corretos."
+    columns:
+      - name: data
+        description: "Data da cotação."
+        data_tests: [not_null, unique]
+      - name: brl_por_usd
+        description: "Reais por 1 dólar (venda)."
+        data_tests:
+          - not_null
+          - entre:
+              arguments: {minimo: 1, maximo: 20}
+
+  - name: stg_comex_manganes
+    description: "Exportações de manganês por mês, NCM e país, com tipos corretos."
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["mes", "ncm", "pais"]}
+    columns:
+      - name: mes
+        description: "Primeiro dia do mês de referência."
+        data_tests: [not_null]
+      - name: fob_usd
+        description: "Valor FOB em dólares."
+        data_tests:
+          - not_null
+          - maior_que:
+              arguments: {valor: -1}
+      - name: peso_kg
+        description: "Peso líquido em quilos."
+        data_tests:
+          - not_null
+          - maior_que:
+              arguments: {valor: -1}
+
+  - name: stg_chuva_diaria
+    description: "Chuva diária no ponto configurado, com tipos corretos."
+    columns:
+      - name: data
+        data_tests: [not_null, unique]
+      - name: chuva_mm
+        description: "Chuva acumulada no dia, em milímetros."
+        data_tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 500}

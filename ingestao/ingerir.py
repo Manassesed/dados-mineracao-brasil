@@ -1,0 +1,131 @@
+"""
+Ingestão das fontes públicas para a camada bruta (schema raw) do DuckDB.
+
+Regras de governança desta camada:
+- Grava o dado como veio da fonte (texto), sem transformar. A limpeza é feita no dbt.
+- Cada linha leva a origem: nome da fonte, URL consultada e data/hora da ingestão.
+- Cada execução substitui a tabela inteira (idempotente): rodar duas vezes não duplica dados.
+- Só leitura de APIs públicas; nenhum dado da empresa é enviado.
+"""
+from __future__ import annotations
+
+import json
+import sys
+import time
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+import duckdb
+import requests
+
+RAIZ = Path(__file__).resolve().parent.parent
+BANCO = RAIZ / "dados" / "aama_dados.duckdb"
+CONFIG = json.loads((RAIZ / "config" / "fontes.json").read_text(encoding="utf-8"))
+TIMEOUT = 60
+AGORA = datetime.now(timezone.utc)
+
+
+def baixar_cambio() -> list[dict]:
+    """Banco Central (SGS). A API limita consultas diárias a 10 anos por chamada; aqui o período é menor."""
+    serie = CONFIG["cambio"]["serie_sgs"]
+    inicio = date.fromisoformat(CONFIG["periodo_inicio"])
+    url = f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie}/dados"
+    params = {"formato": "json", "dataInicial": inicio.strftime("%d/%m/%Y"), "dataFinal": date.today().strftime("%d/%m/%Y")}
+    resposta = requests.get(url, params=params, timeout=TIMEOUT)
+    resposta.raise_for_status()
+    return [{"data": l["data"], "valor": l["valor"], "_url": resposta.url} for l in resposta.json()]
+
+
+def baixar_comex() -> list[dict]:
+    """Comex Stat: exportações por mês, NCM e país de destino."""
+    url = "https://api-comexstat.mdic.gov.br/general"
+    inicio = date.fromisoformat(CONFIG["periodo_inicio"])
+    corpo = {
+        "flow": "export",
+        "monthDetail": True,
+        "period": {"from": inicio.strftime("%Y-%m"), "to": date.today().strftime("%Y-%m")},
+        "filters": [{"filter": "ncm", "values": CONFIG["comex"]["ncms"]}],
+        "details": ["ncm", "country"],
+        "metrics": ["metricFOB", "metricKG"],
+    }
+    # O Comex Stat limita a frequência de consultas (HTTP 429): espera e tenta de novo, até 4 vezes.
+    for tentativa in range(5):
+        resposta = requests.post(url, json=corpo, timeout=TIMEOUT)
+        if resposta.status_code != 429 or tentativa == 4:
+            break
+        espera = int(resposta.headers.get("Retry-After", 15 * (tentativa + 1)))
+        print(f"      comex: limite de consultas, aguardando {espera}s")
+        time.sleep(espera)
+    resposta.raise_for_status()
+    linhas = resposta.json()["data"]["list"]
+    return [
+        {
+            "ano": l["year"], "mes": l["monthNumber"], "ncm": l["coNcm"], "ncm_descricao": l["ncm"],
+            "pais": l["country"], "fob_usd": l["metricFOB"], "peso_kg": l["metricKG"],
+            "_url": url + " " + json.dumps(corpo, ensure_ascii=False),
+        }
+        for l in linhas
+    ]
+
+
+def baixar_chuva() -> list[dict]:
+    """Open-Meteo (arquivo histórico). Os últimos dias chegam com atraso, por isso o fim é 7 dias atrás."""
+    cfg = CONFIG["chuva"]
+    url = "https://archive-api.open-meteo.com/v1/archive"
+    params = {
+        "latitude": cfg["latitude"], "longitude": cfg["longitude"],
+        "start_date": CONFIG["periodo_inicio"], "end_date": (date.today() - timedelta(days=7)).isoformat(),
+        "daily": "precipitation_sum", "timezone": "America/Sao_Paulo",
+    }
+    resposta = requests.get(url, params=params, timeout=TIMEOUT)
+    resposta.raise_for_status()
+    diario = resposta.json()["daily"]
+    return [
+        {"data": d, "chuva_mm": None if mm is None else str(mm), "local": cfg["local"],
+         "latitude": str(cfg["latitude"]), "longitude": str(cfg["longitude"]), "_url": resposta.url}
+        for d, mm in zip(diario["time"], diario["precipitation_sum"])
+    ]
+
+
+FONTES = {
+    "cambio_usd": ("Banco Central do Brasil - SGS", baixar_cambio),
+    "comex_manganes": ("Comex Stat - MDIC", baixar_comex),
+    "chuva_diaria": ("Open-Meteo", baixar_chuva),
+}
+
+
+def gravar(con: duckdb.DuckDBPyConnection, tabela: str, fonte: str, linhas: list[dict]) -> None:
+    if not linhas:
+        raise RuntimeError(f"{tabela}: a fonte não retornou linhas")
+    colunas = [c for c in linhas[0] if c != "_url"]
+    definicao = ", ".join(f'"{c}" VARCHAR' for c in colunas)
+    con.execute(f"CREATE OR REPLACE TABLE raw.{tabela} ({definicao}, _fonte VARCHAR, _url VARCHAR, _ingerido_em TIMESTAMPTZ)")
+    valores = [[l[c] for c in colunas] + [fonte, l["_url"], AGORA] for l in linhas]
+    marcadores = ", ".join("?" for _ in range(len(colunas) + 3))
+    con.executemany(f"INSERT INTO raw.{tabela} VALUES ({marcadores})", valores)
+
+
+def main() -> int:
+    BANCO.parent.mkdir(exist_ok=True)
+    con = duckdb.connect(str(BANCO))
+    con.execute("CREATE SCHEMA IF NOT EXISTS raw")
+    con.execute("""CREATE TABLE IF NOT EXISTS raw._log_ingestao (
+        tabela VARCHAR, fonte VARCHAR, linhas INTEGER, status VARCHAR, erro VARCHAR, executado_em TIMESTAMPTZ)""")
+
+    falhas = 0
+    for tabela, (fonte, baixar) in FONTES.items():
+        try:
+            linhas = baixar()
+            gravar(con, tabela, fonte, linhas)
+            con.execute("INSERT INTO raw._log_ingestao VALUES (?, ?, ?, 'ok', NULL, ?)", [tabela, fonte, len(linhas), AGORA])
+            print(f"ok    raw.{tabela:<16} {len(linhas):>6} linhas  ({fonte})")
+        except Exception as erro:  # registra e segue com as outras fontes
+            falhas += 1
+            con.execute("INSERT INTO raw._log_ingestao VALUES (?, ?, 0, 'erro', ?, ?)", [tabela, fonte, str(erro)[:500], AGORA])
+            print(f"ERRO  raw.{tabela:<16} {erro}")
+    con.close()
+    return 1 if falhas else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

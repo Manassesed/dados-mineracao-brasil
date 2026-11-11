@@ -1,0 +1,18 @@
+{
+  "_comentario": "Configuração das fontes públicas. Nenhuma fonte exige chave ou senha.",
+  "periodo_inicio": "2023-01-01",
+  "cambio": {
+    "descricao": "Dólar comercial (venda), Banco Central do Brasil, série SGS 1",
+    "serie_sgs": 1
+  },
+  "comex": {
+    "descricao": "Exportações brasileiras de minério de manganês (Comex Stat / MDIC)",
+    "ncms": ["26020010", "26020090"]
+  },
+  "chuva": {
+    "descricao": "Chuva diária (Open-Meteo, dados históricos). Ajuste para as coordenadas da mina.",
+    "local": "Marabá-PA (exemplo, trocar pelo local da mina)",
+    "latitude": -5.37,
+    "longitude": -49.12
+  }
+}
