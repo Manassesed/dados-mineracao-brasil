@@ -78,6 +78,17 @@ models:
       - name: var_dolar_pct
         description: "Variação do dólar médio contra o mês anterior com dado, em %."
 
+  - name: mart_alertas_dolar
+    description: "Dias em que o dólar variou mais de 5% contra o dia útil anterior, do mais recente para o mais antigo. Pode ser choque real de mercado ou falha na fonte: conferir antes de usar."
+    meta:
+      uso: "Painel: aviso de câmbio para a diretoria"
+    columns:
+      - name: data
+        description: "Dia da cotação com a variação."
+        data_tests: [not_null, unique]
+      - name: variacao_pct
+        description: "Variação contra o dia útil anterior, em %."
+
   - name: mart_indicadores_mensais
     description: "Uma linha por mês: exportação de minério de ferro, exportação e importação de cromita, câmbio e chuva no local configurado."
     meta:
