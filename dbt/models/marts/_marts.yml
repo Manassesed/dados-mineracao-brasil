@@ -32,6 +32,34 @@ models:
       - name: fob_brl_estimado
         description: "Valor FOB convertido pelo dólar médio do mês. Estimativa: não é o valor contábil."
 
+  - name: mart_preco_vs_dolar
+    description: "Pergunta de negócio: o preço do manganês acompanha o dólar? Uma linha por mês, com preço médio ponderado por tonelada (sem amostras), dólar médio e variações mês a mês."
+    meta:
+      uso: "Power BI: gráfico de preço por tonelada contra o dólar; análise de correlação"
+    columns:
+      - name: mes
+        description: "Primeiro dia do mês."
+        data_tests: [not_null, unique]
+      - name: toneladas
+        description: "Toneladas exportadas no mês (sem amostras)."
+        data_tests:
+          - maior_que:
+              arguments: {valor: 0}
+      - name: preco_usd_por_t
+        description: "Preço médio FOB ponderado pelo peso, em dólares por tonelada."
+        data_tests:
+          - not_null
+          - entre:
+              arguments: {minimo: 1, maximo: 2000}
+      - name: brl_por_usd_medio
+        description: "Dólar médio do mês."
+      - name: preco_brl_por_t
+        description: "Preço por tonelada convertido para reais pelo dólar médio do mês."
+      - name: var_preco_usd_pct
+        description: "Variação do preço em dólar contra o mês anterior, em %."
+      - name: var_dolar_pct
+        description: "Variação do dólar médio contra o mês anterior, em %."
+
   - name: mart_indicadores_mensais
     description: "Uma linha por mês, juntando exportação total de manganês do Brasil, câmbio e chuva no local configurado."
     meta:
