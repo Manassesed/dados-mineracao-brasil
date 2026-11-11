@@ -20,4 +20,4 @@ seeds:
               arguments:
                 values: ["Minério de ferro", "Cromita", "Manganês"]
       - name: subproduto
-        description: "Tipo dentro do produto, como na descrição do NCM."
+        description: "Tipo dentro do produto, resumido da descrição oficial do NCM (raw.comex_minerios.ncm_descricao). Corrigido em 11/11/2026: os dois NCMs de manganês têm teor de 20% ou mais; a diferença entre eles é ser aglomerado ou não."

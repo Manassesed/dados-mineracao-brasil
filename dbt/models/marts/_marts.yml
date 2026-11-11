@@ -78,6 +78,24 @@ models:
       - name: var_dolar_pct
         description: "Variação do dólar médio contra o mês anterior com dado, em %."
 
+  - name: mart_preco_por_tipo
+    description: "Exportação por mês, produto e tipo (NCM), com preço médio por tonelada. Responde quanto o mercado paga a mais por um tipo, como pelota contra finos. Lotes abaixo de 10 t por país ficam fora."
+    meta:
+      uso: "Painel: pergunta 'quanto vale a qualidade?'"
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["mes", "ncm"]}
+    columns:
+      - name: subproduto
+        description: "Tipo, conforme a tabela de produtos."
+        data_tests: [not_null]
+      - name: preco_usd_por_t
+        description: "Preço médio FOB por tonelada do tipo no mês."
+        data_tests:
+          - not_null
+          - entre:
+              arguments: {minimo: 1, maximo: 2000}
+
   - name: mart_alertas_dolar
     description: "Dias em que o dólar variou mais de 5% contra o dia útil anterior, do mais recente para o mais antigo. Pode ser choque real de mercado ou falha na fonte: conferir antes de usar."
     meta:
