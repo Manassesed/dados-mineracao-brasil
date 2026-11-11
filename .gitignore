@@ -1,6 +1,7 @@
 .venv/
 dados/
 exportar/
+logs/
 dbt/target/
 dbt/logs/
 dbt/dbt_packages/
