@@ -1,60 +1,105 @@
-# AAMA-Dados — laboratório de engenharia de dados e governança
+# Dados públicos de mineração: do dado bruto à decisão
 
-Projeto de estudo, **sem custo e local**. Consome APIs públicas relevantes para o negócio de minério de manganês, guarda num banco local (DuckDB) e aplica governança com o dbt (testes de qualidade, documentação, linhagem, frescor). É separado do app AAMA.
+Pipeline de dados **de custo zero** que transforma dados públicos de comércio exterior em respostas diretas para quem decide numa mineradora exportadora de **minério de ferro, cromita e manganês**.
 
-## Segurança
+![Fluxo do projeto](docs/fluxo.png)
 
-- Só **lê** APIs públicas (Banco Central, Comex Stat, Open-Meteo). Nenhuma chave, senha ou dado da empresa.
-- Tudo fica nesta pasta: Python isolado em `.venv`, banco em `dados\aama_dados.duckdb`. Apagar a pasta desfaz tudo.
+## O problema
 
-## Fontes
+Quem exporta minério precisa responder perguntas simples, todo mês:
 
-| Tabela bruta | Fonte | O que é |
-|---|---|---|
-| `raw.cambio_usd` | Banco Central, SGS série 1 | Dólar comercial (venda), diário |
-| `raw.comex_manganes` | Comex Stat / MDIC, NCM 26020010 e 26020090 | Exportação brasileira de manganês por mês e país |
-| `raw.chuva_diaria` | Open-Meteo, arquivo histórico | Chuva diária no ponto de `config\fontes.json` |
-| `raw._log_ingestao` | ingestão | Cada execução: linhas, status, erro |
+1. Quanto o mercado está pagando pelo nosso produto agora?
+2. O preço está subindo ou caindo?
+3. O Brasil vende com desconto em relação ao preço internacional?
+4. Para quem o Brasil vende, e quanto depende de um país só?
+5. Quanto a qualidade vale a mais (pelota contra finos, por exemplo)?
 
-Período: desde 01/01/2023 (`config\fontes.json`). **Troque as coordenadas da chuva pelas da mina**; o padrão é Marabá-PA, só como exemplo.
+Os dados para isso são públicos, mas estão espalhados, em formatos diferentes, com lacunas e com valores que distorcem médias. Este projeto organiza tudo, testa a qualidade e entrega tabelas prontas para painel.
 
-## Camadas
+## Fontes (todas públicas, sem chave)
+
+| Fonte | O que traz |
+|---|---|
+| Comex Stat (MDIC) | Exportação brasileira por produto (NCM), país, estado e porto, mês a mês |
+| Banco Central (SGS, série 1) | Dólar comercial diário |
+| FMI, via FRED (PIORECRUSDM) | Preço internacional do minério de ferro, CFR China 62% Fe |
+| Open-Meteo | Chuva diária num ponto configurável |
+
+## Arquitetura
 
 ```
-APIs públicas -> raw (texto como veio + origem + data) -> staging (tipos e nomes) -> marts (prontas para Power BI)
+APIs públicas
+   -> raw      (texto exatamente como veio + fonte, URL e data da ingestão)
+   -> staging  (tipos, nomes e tabela mestre de produtos)
+   -> marts    (tabelas de negócio, prontas para Power BI ou painel)
+   -> exportar (Parquet e CSV)
 ```
 
-- `marts.fct_exportacao_manganes_mensal`: mês x país, toneladas, FOB em dólar, preço por tonelada, valor estimado em reais.
-- `marts.mart_indicadores_mensais`: uma linha por mês com exportação total, preço médio, dólar médio, variação do dólar e chuva.
+- **Python** faz a ingestão, com nova tentativa automática quando a API limita requisições.
+- **DuckDB** é o banco analítico local, em um único arquivo.
+- **dbt** faz as transformações, os testes, a documentação e a linhagem.
+- **Agendador do Windows** roda tudo sozinho uma vez por mês e grava um log por execução.
 
-## Governança aplicada
+## Governança
 
-- **Testes de qualidade** (33): chaves únicas, campos obrigatórios, faixas de valor (dólar entre 1 e 20, chuva entre 0 e 500 mm, preço por tonelada entre 1 e 2000 dólares).
-- **Frescor**: aviso se uma fonte não for atualizada em 7 dias, erro após 30.
-- **Documentação e linhagem**: cada tabela e coluna descrita, com dono, classificação, licença e URL da fonte (`dbt docs`).
-- **Rastreabilidade**: cada linha bruta guarda fonte, URL consultada e data da ingestão.
-- **Idempotência**: rodar de novo substitui os dados, não duplica.
+- **79 verificações de qualidade** a cada execução: chaves únicas, campos obrigatórios, faixas de valor, relacionamento com a tabela mestre de produtos e testes de regra de negócio.
+- **Alerta de dado desatualizado**: aviso se uma fonte passa 7 dias sem atualizar, erro após 30.
+- **Documentação e linhagem** de cada tabela e coluna (`dbt docs`).
+- **Rastreabilidade**: cada linha bruta guarda de onde veio e quando.
+- **Regras de negócio versionadas no Git**, com o motivo de cada uma.
 
-Exemplo real: o teste de preço por tonelada **reprovou 6 linhas** na primeira execução. Eram amostras de poucos kg com valor alto. A regra virou a coluna `eh_amostra`, e o preço por tonelada fica vazio para elas.
+## O que os testes encontraram
+
+Os testes não ficaram só de enfeite. Três regras do projeto nasceram de testes que reprovaram:
+
+- **Meses faltando.** A API respondia "sucesso", mas os dezembros não vinham: ela aplica o intervalo de meses a cada ano. O teste de completude pegou, e a ingestão passou a consultar ano a ano.
+- **Amostras distorcendo o preço.** Envios de poucos quilos com valor alto puxavam a média para cima. Virou a regra `eh_amostra` (abaixo de 1 t).
+- **Lotes pequenos de cromita a ~US$ 4.000/t.** Eram vendas reais, mas não representam o minério a granel. Virou a regra `eh_lote_pequeno` (abaixo de 10 t), que fica fora das médias.
+
+## Exemplos de resposta (outubro de 2026)
+
+- O minério de ferro brasileiro saiu, em média, a **55,8% do preço internacional**; um ano antes eram 63,8%. Parte da diferença é frete e umidade, não só desconto.
+- A **China** comprou cerca de 71% do ferro, 73% do manganês e 89% da cromita exportados pelo Brasil.
+- A **pelota** foi vendida por cerca de **72% a mais** por tonelada que os finos.
+- **88,6%** da cromita exportada saiu do Amapá, pelo porto de Santana.
+
+Os números mudam a cada atualização mensal.
+
+## Tabelas entregues
+
+| Tabela | Pergunta que responde |
+|---|---|
+| `fct_comercio_minerios_mensal` | Base: mês, produto, país, toneladas, valor e preço por tonelada |
+| `mart_preco_vs_dolar` | O preço acompanha o dólar? |
+| `mart_preco_por_tipo` | Quanto vale a qualidade? |
+| `mart_ferro_brasil_vs_mundo` | O Brasil vende com desconto lá fora? |
+| `mart_estado_porto_12m` | Quem exporta e por qual porto? |
+| `mart_indicadores_mensais` | Visão mensal de mercado, câmbio e clima |
+| `mart_alertas_dolar` | O dólar teve algum salto fora do normal? |
 
 ## Como rodar
 
-```
-cd C:\Users\Cadu\Desktop\Projects\AAMA-Dados
+Requisitos: Windows, Python 3.12 ou mais recente.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\pip install -r requirements.txt
 .\executar.ps1
 ```
 
 Documentação com linhagem no navegador:
-```
+
+```powershell
 cd dbt
 ..\.venv\Scripts\dbt.exe docs serve --profiles-dir . --port 8081
 ```
 
-Power BI Desktop: conectar ao arquivo `dados\aama_dados.duckdb` exige um driver ODBC do DuckDB. Alternativa sem instalar nada: exportar os marts para CSV (próximo passo).
+## Próximos passos
 
-## Próximos passos de estudo
+- **Agente de perguntas**: perguntar em português e receber a resposta com a tabela que a sustenta (consulta às tabelas testadas para números, RAG para documentos).
+- Novas fontes públicas: ANM (produção mineral) e ANTAQ (movimentação nos portos).
+- Repetir o fluxo no Microsoft Fabric para comparar.
 
-1. Exportar os marts para CSV/Parquet e montar o painel no Power BI Desktop.
-2. Adicionar a ANM (produção mineral e CFEM) e a ANTAQ (portos).
-3. Agente de perguntas sobre estes dados (RAG), com modelo local ou nível gratuito.
-4. Repetir o mesmo fluxo no Microsoft Fabric (teste de 60 dias) para comparar.
+## Sobre
+
+Projeto de estudo de engenharia de dados, governança e IA aplicada, feito só com dados públicos e ferramentas gratuitas.
