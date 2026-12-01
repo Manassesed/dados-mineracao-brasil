@@ -56,12 +56,12 @@ Os testes não ficaram só de enfeite. Três regras do projeto nasceram de teste
 - **Amostras distorcendo o preço.** Envios de poucos quilos com valor alto puxavam a média para cima. Virou a regra `eh_amostra` (abaixo de 1 t).
 - **Lotes pequenos de cromita a ~US$ 4.000/t.** Eram vendas reais, mas não representam o minério a granel. Virou a regra `eh_lote_pequeno` (abaixo de 10 t), que fica fora das médias.
 
-## Exemplos de resposta (outubro de 2026)
+## Exemplos de resposta (dados até outubro de 2026)
 
-- O minério de ferro brasileiro saiu, em média, a **55,8% do preço internacional**; um ano antes eram 63,8%. Parte da diferença é frete e umidade, não só desconto.
+- Em setembro de 2026 (último mês com o preço do FMI), o minério de ferro brasileiro saiu, em média, a **55,8% do preço internacional**; um ano antes eram 63,8%. Parte da diferença é frete e umidade, não só desconto.
 - A **China** comprou cerca de 71% do ferro, 73% do manganês e 89% da cromita exportados pelo Brasil.
-- A **pelota** foi vendida por cerca de **72% a mais** por tonelada que os finos.
-- **88,6%** da cromita exportada saiu do Amapá, pelo porto de Santana.
+- Nos 12 meses até outubro, a **pelota** foi vendida por cerca de **72% a mais** por tonelada que os finos; só em outubro, 104% a mais.
+- **88,6%** da cromita exportada nos últimos 12 meses saiu do Amapá: 85,4% pelo porto de Santana e 3,2% por Belém.
 
 Os números mudam a cada atualização mensal.
 
@@ -94,9 +94,35 @@ cd dbt
 ..\.venv\Scripts\dbt.exe docs serve --profiles-dir . --port 8081
 ```
 
+## Agente de perguntas (em construção)
+
+Pergunte em português e receba a resposta, a tabela que a sustenta e o SQL usado. A IA é o Gemini (plano grátis) e só consulta as tabelas `marts`, já testadas pelo dbt.
+
+```powershell
+# uma vez: crie o arquivo .env (fica fora do Git) com a chave de https://aistudio.google.com/apikey
+"GEMINI_API_KEY=sua_chave" | Out-File -Encoding utf8 .env
+
+.\.venv\Scripts\python.exe agente\perguntar.py "Quanto o Brasil exportou de cromita em 2026 e para quem?"
+.\.venv\Scripts\python.exe agente\perguntar.py      # modo conversa
+```
+
+Como funciona:
+
+1. O catálogo (tabelas, colunas, descrições do dbt e valores possíveis) vai junto com a pergunta para o Gemini, que devolve um SQL.
+2. O SQL roda no DuckDB **só para leitura e sem acesso a arquivos**. Só um `SELECT` é aceito, com limite de 30 s e 200 linhas. Se der erro, o erro volta para o modelo corrigir (até 2 vezes).
+3. O Gemini escreve a resposta usando só os números do resultado. As perguntas ficam registradas em `logs/perguntas.jsonl`.
+
+**Avaliação:** `agente/perguntas_teste.json` traz 8 perguntas, cada uma com uma consulta SQL de referência escrita à mão, e uma pergunta fora do escopo, que o agente deve recusar. O valor esperado sai do banco na hora, então o teste continua válido depois de cada atualização. Resultado em 01/12/2026: **8/8**, em duas rodadas.
+
+```powershell
+.\.venv\Scripts\python.exe agentevaliar.py
+```
+
+A avaliação já pegou um erro real: o modelo chamava uma CTE de `pivot`, que é palavra reservada do DuckDB, e não conseguia corrigir sozinho com a mensagem de erro. Virou regra nas instruções.
+
 ## Próximos passos
 
-- **Agente de perguntas**: perguntar em português e receber a resposta com a tabela que a sustenta (consulta às tabelas testadas para números, RAG para documentos).
+- **Agente de perguntas**: conjunto de perguntas de teste com respostas conferidas, página web e RAG para documentos.
 - Novas fontes públicas: ANM (produção mineral) e ANTAQ (movimentação nos portos).
 - Repetir o fluxo no Microsoft Fabric para comparar.
 

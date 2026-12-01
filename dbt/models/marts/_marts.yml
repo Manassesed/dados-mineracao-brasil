@@ -2,9 +2,9 @@ version: 2
 
 models:
   - name: fct_comercio_minerios_mensal
-    description: "Comércio exterior brasileiro de minério de ferro e cromita por mês, fluxo (exportação ou importação), produto e país, com preço médio por tonelada e valor estimado em reais."
+    description: "Comércio exterior brasileiro de minério de ferro, cromita e manganês por mês, fluxo (exportação ou importação), produto e país, com preço médio por tonelada e valor estimado em reais."
     meta:
-      uso: "Power BI: mercado de ferro e cromita, ranking de destinos e origens, preço por tonelada"
+      uso: "Power BI: mercado de ferro, cromita e manganês, ranking de destinos e origens, preço por tonelada"
     data_tests:
       - combinacao_unica:
           arguments: {colunas: ["fluxo", "mes", "produto", "pais"]}
@@ -16,7 +16,7 @@ models:
         description: "Primeiro dia do mês de referência."
         data_tests: [not_null]
       - name: produto
-        description: "Minério de ferro ou Cromita."
+        description: "Minério de ferro, Cromita ou Manganês."
         data_tests: [not_null]
       - name: pais
         description: "País de destino (exportação) ou de origem (importação)."
@@ -54,7 +54,7 @@ models:
       - name: fluxo
         description: "export ou import."
       - name: produto
-        description: "Minério de ferro ou Cromita."
+        description: "Minério de ferro, Cromita ou Manganês."
       - name: mes
         description: "Primeiro dia do mês."
         data_tests: [not_null]
@@ -148,7 +148,7 @@ models:
         description: "Variação contra o dia útil anterior, em %."
 
   - name: mart_indicadores_mensais
-    description: "Uma linha por mês: exportação de minério de ferro, exportação e importação de cromita, câmbio e chuva no local configurado."
+    description: "Uma linha por mês: exportação de minério de ferro e manganês, exportação e importação de cromita, câmbio e chuva no local configurado. Os meses mais recentes podem ter câmbio e chuva, mas ainda não ter comércio publicado (comercio_publicado = false)."
     meta:
       uso: "Power BI: visão mensal de mercado, câmbio e clima"
     columns:

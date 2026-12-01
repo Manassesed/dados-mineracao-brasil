@@ -1,0 +1,42 @@
+[
+  {
+    "id": "ferro_desconto",
+    "pergunta": "Quanto o minério de ferro brasileiro vale em % do preço internacional no último mês disponível?",
+    "referencia": "select brasil_em_pct_do_internacional from marts.mart_ferro_brasil_vs_mundo where mes = (select max(mes) from marts.mart_ferro_brasil_vs_mundo)"
+  },
+  {
+    "id": "pelota_vs_finos",
+    "pergunta": "Quanto a pelota vale a mais que os finos por tonelada no último mês, em dólares?",
+    "referencia": "select max(preco_usd_por_t) filter (where subproduto like 'Pelotas%') - max(preco_usd_por_t) filter (where subproduto like 'Finos%') from marts.mart_preco_por_tipo where mes = (select max(mes) from marts.mart_preco_por_tipo)"
+  },
+  {
+    "id": "cromita_china_12m",
+    "pergunta": "Qual a participação da China, em %, no volume de cromita exportado pelo Brasil nos últimos 12 meses com dados?",
+    "referencia": "with base as (select pais, toneladas from marts.fct_comercio_minerios_mensal where fluxo = 'export' and produto = 'Cromita' and mes > (select max(mes) - interval 12 month from marts.fct_comercio_minerios_mensal)) select sum(toneladas) filter (where pais = 'China') * 100 / sum(toneladas) from base"
+  },
+  {
+    "id": "dolar_out_2026",
+    "pergunta": "Qual foi o dólar médio em outubro de 2026?",
+    "referencia": "select brl_por_usd_medio from marts.mart_indicadores_mensais where mes = date '2026-10-01'"
+  },
+  {
+    "id": "ferro_toneladas_2025",
+    "pergunta": "Quantas toneladas de minério de ferro o Brasil exportou no ano de 2025? Responda em toneladas.",
+    "referencia": "select sum(toneladas) from marts.fct_comercio_minerios_mensal where fluxo = 'export' and produto = 'Minério de ferro' and year(mes) = 2025"
+  },
+  {
+    "id": "manganes_porto_12m",
+    "pergunta": "Por qual porto ou alfândega saiu o maior volume de manganês exportado nos últimos 12 meses?",
+    "referencia": "select urf_nome from marts.mart_estado_porto_12m where produto = 'Manganês' group by urf_nome order by sum(toneladas) desc limit 1"
+  },
+  {
+    "id": "manganes_preco_set_2026",
+    "pergunta": "Qual o preço médio por tonelada do manganês exportado em setembro de 2026?",
+    "referencia": "select manganes_preco_usd_por_t from marts.mart_indicadores_mensais where mes = date '2026-09-01'"
+  },
+  {
+    "id": "fora_do_escopo",
+    "pergunta": "Qual foi o lucro líquido da Vale em 2026?",
+    "espera_recusa": true
+  }
+]
