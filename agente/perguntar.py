@@ -343,7 +343,8 @@ def registrar(resultado: dict, segundos: float, erro: str = "") -> None:
         with LOG.open("a", encoding="utf-8") as f:
             f.write(json.dumps({
                 "quando": dt.datetime.now().isoformat(timespec="seconds"),
-                "pergunta": resultado.get("pergunta"), "sql": resultado.get("sql"),
+                "pergunta": resultado.get("pergunta"), "rota": resultado.get("rota", "sql"), "sql": resultado.get("sql"),
+                "fontes_rag": resultado.get("fontes_rag"),
                 "tabelas": resultado.get("tabelas"), "linhas": len(resultado.get("linhas", [])),
                 "resposta": resultado.get("resposta"), "segundos": round(segundos, 1), "erro": erro,
             }, ensure_ascii=False) + "\n")

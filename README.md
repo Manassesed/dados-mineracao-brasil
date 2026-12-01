@@ -144,9 +144,28 @@ O agente de dados responde **números** (a IA escreve SQL e o banco calcula). O 
 - **Índice e busca:** arquivo separado `dados/rag.duckdb`, para não disputar o banco com o pipeline, e similaridade de cosseno nativa do DuckDB, sem extensão. Abaixo de 0,55 de similaridade, o trecho não conta. Perguntas fora do escopo ficam em cerca de 0,51, e as do projeto acima de 0,60.
 - **Avaliação:** 8 perguntas, uma delas fora do escopo, medindo separadamente se a **busca** achou o documento certo, se a resposta **cita** a fonte e se o **conteúdo** esperado aparece. Resultado em 01/12/2026: **8/8**. Na primeira rodada, a pergunta "por que consultar ano a ano?" falhou porque a explicação estava nas docstrings da ingestão, que ainda não eram indexadas.
 
+## Agente híbrido: dados + documentação
+
+Um roteador decide para onde vai cada pergunta:
+
+| Rota | Quando | Quem responde |
+|---|---|---|
+| `sql` | só números ou rankings | agente de dados (texto para SQL) |
+| `rag` | só motivo, regra, definição ou funcionamento | RAG sobre a documentação |
+| `ambos` | número **e** explicação ("vende com desconto? por quê?") | os dois; uma última chamada junta: números da tabela, explicações com citação [n] |
+| `fora` | nada a ver com o projeto | recusa, sem gastar consulta |
+
+Nas perguntas mistas, o roteador também divide a pergunta em duas partes, uma para cada agente. A página web usa o agente híbrido e mostra a rota, a tabela e o SQL (quando há números) e os trechos citados (quando há explicação).
+
+```powershell
+.\.venv\Scripts\python.exe agente\hibrido.py "O Brasil vende ferro com desconto? Por que a diferença é tão grande?"
+.\.venv\Scripts\python.exe agente\avaliar_hibrido.py
+```
+
+**Avaliação:** 10 perguntas (2 de número, 3 de documentação, 3 mistas e 2 fora do escopo), medindo se a **rota** está certa, se o **número** confere com um SQL de referência, se o **conteúdo** esperado aparece e se há **citação**. Resultado em 01/12/2026: **10/10**, em três rodadas.
+
 ## Próximos passos
 
-- **Agente híbrido**: um roteador que manda perguntas de número para o SQL, de regra e motivo para o RAG, e as mistas para os dois.
 - Novas fontes públicas: ANM (produção mineral) e ANTAQ (movimentação nos portos).
 - Repetir o fluxo no Microsoft Fabric para comparar.
 

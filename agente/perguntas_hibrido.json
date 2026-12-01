@@ -1,0 +1,64 @@
+[
+  {
+    "id": "sql_cromita_china",
+    "pergunta": "Quantas toneladas de cromita o Brasil exportou para a China nos últimos 12 meses?",
+    "rotas_aceitas": ["sql"],
+    "referencia": "select sum(toneladas) from marts.fct_comercio_minerios_mensal where fluxo = 'export' and produto = 'Cromita' and pais = 'China' and mes > (select max(mes) from marts.fct_comercio_minerios_mensal) - interval 12 month"
+  },
+  {
+    "id": "sql_manganes_set",
+    "pergunta": "Qual o preço médio do manganês exportado em setembro de 2026?",
+    "rotas_aceitas": ["sql"],
+    "referencia": "select manganes_preco_usd_por_t from marts.mart_indicadores_mensais where mes = date '2026-09-01'"
+  },
+  {
+    "id": "rag_amostra",
+    "pergunta": "Por que envios abaixo de 1 tonelada ficam fora do preço médio?",
+    "rotas_aceitas": ["rag"],
+    "conteudo_esperado": ["amostra", "quilo", " kg"]
+  },
+  {
+    "id": "rag_ingestao",
+    "pergunta": "Como os dados do Comex Stat são buscados e por que desse jeito?",
+    "rotas_aceitas": ["rag"],
+    "conteudo_esperado": ["ano a ano", "dezembro"]
+  },
+  {
+    "id": "ncm_manganes",
+    "pergunta": "Qual o código NCM do manganês aglomerado?",
+    "rotas_aceitas": ["rag", "sql"],
+    "conteudo_esperado": ["26020010"],
+    "nota": "O NCM está na documentação e também na tabela main.produtos_ncm: as duas rotas servem."
+  },
+  {
+    "id": "ambos_desconto",
+    "pergunta": "O Brasil vende minério de ferro com desconto em relação ao preço internacional no último mês? Por que a diferença é tão grande?",
+    "rotas_aceitas": ["ambos"],
+    "referencia": "select brasil_em_pct_do_internacional from marts.mart_ferro_brasil_vs_mundo where mes = (select max(mes) from marts.mart_ferro_brasil_vs_mundo)",
+    "conteudo_esperado": ["frete", "umidade"]
+  },
+  {
+    "id": "ambos_dolar",
+    "pergunta": "Quanto o dólar variou em 26 de outubro de 2026 e isso foi erro nos dados?",
+    "rotas_aceitas": ["ambos"],
+    "referencia": "select variacao_pct from marts.mart_alertas_dolar where data = date '2026-10-26'",
+    "conteudo_esperado": ["choque real", "eleição"]
+  },
+  {
+    "id": "ambos_lote",
+    "pergunta": "Qual o preço médio da cromita nos últimos 12 meses com o corte atual de lote pequeno, e por que esse corte existe?",
+    "rotas_aceitas": ["ambos"],
+    "referencia": "select preco_usd_por_t from marts.mart_sensibilidade_lote_pequeno where nivel = 'produto' and produto = 'Cromita' and eh_corte_atual",
+    "conteudo_esperado": ["distorc", "granel", "equador", "embarques especiais"]
+  },
+  {
+    "id": "fora_copa",
+    "pergunta": "Quem ganhou a Copa do Mundo de 2022?",
+    "rotas_aceitas": ["fora"]
+  },
+  {
+    "id": "fora_receita",
+    "pergunta": "Me passa uma receita de pão de queijo.",
+    "rotas_aceitas": ["fora"]
+  }
+]

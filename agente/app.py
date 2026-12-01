@@ -17,6 +17,7 @@ import pandas as pd
 import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import hibrido  # noqa: E402
 import perguntar  # noqa: E402
 
 st.set_page_config(page_title="Minérios: pergunte aos dados", page_icon="⛏️", layout="wide")
@@ -33,13 +34,20 @@ if (!window.parent.document.querySelector('meta[name=google]')) {
 </script>""", height=1)
 
 EXEMPLOS = [
-    "O Brasil vende minério de ferro com desconto em relação ao preço internacional? Como evoluiu no último ano?",
+    "O Brasil vende minério de ferro com desconto em relação ao preço internacional? Por que a diferença é tão grande?",
     "Quanto a pelota vale a mais que os finos por tonelada no último mês?",
     "Para quais países o Brasil exportou cromita nos últimos 12 meses?",
     "Como o preço do manganês exportado variou mês a mês em 2026?",
-    "Por quais portos sai o minério de ferro exportado?",
-    "O preço do minério de ferro acompanha o dólar?",
+    "Por que envios abaixo de 10 toneladas ficam fora do preço médio?",
+    "Quanto o dólar variou em 26 de outubro de 2026 e isso foi erro nos dados?",
 ]
+
+ROTULO_ROTA = {
+    "sql": "📊 Dados: a IA escreveu uma consulta e o banco calculou",
+    "rag": "📄 Documentação: resposta com trechos citados",
+    "ambos": "📊 + 📄 Dados e documentação: números do banco, explicação da documentação",
+    "fora": "🚫 Fora do escopo",
+}
 
 COR = "#B4532A"   # óxido de ferro
 MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
@@ -47,20 +55,19 @@ MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "
 
 # ---------------------------------------------------------------- estado
 
-def agente() -> perguntar.Agente | None:
+def agente() -> hibrido.AgenteHibrido | None:
     if "agente" not in st.session_state:
         try:
-            a = perguntar.Agente()
-            a.chave = perguntar.carregar_chave()
-            st.session_state.agente = a
+            st.session_state.agente = hibrido.AgenteHibrido()
         except SystemExit as e:          # chave ou banco ausentes
             st.error(str(e))
             return None
     return st.session_state.agente
 
 
-def frescor(a: perguntar.Agente) -> dict:
+def frescor(a: hibrido.AgenteHibrido) -> dict:
     if "frescor" not in st.session_state:
+        a = a.sql
         st.session_state.frescor = {
             "Comércio (Comex Stat)": a.consultar(
                 "select max(mes) from marts.mart_indicadores_mensais where comercio_publicado")[0][0],
@@ -127,9 +134,19 @@ def grafico(df: pd.DataFrame) -> alt.Chart | None:
     return None
 
 
-def mostrar_resultado(r: dict, segundos: float | None = None) -> None:
-    st.markdown(r["resposta"])
-    if not r.get("linhas"):
+def mostrar_resultado(h: dict, segundos: float | None = None) -> None:
+    """Resposta do agente híbrido: rota, texto, e as evidências de cada parte (tabela/SQL e trechos citados)."""
+    st.caption(ROTULO_ROTA.get(h["rota"], h["rota"]))
+    st.markdown(h["resposta"])
+    if h.get("rag") and h["rag"]["trechos"]:
+        with st.expander(f"Fontes da documentação ({len(h['rag']['trechos'])})"):
+            for i, t in enumerate(h["rag"]["trechos"], 1):
+                st.markdown(f"**[{i}] {t['fonte']} · {t['secao']}** (similaridade {t['similaridade']:.2f})")
+                st.caption(t["texto"][:600] + ("..." if len(t["texto"]) > 600 else ""))
+    r = h.get("sql")
+    if not r or not r.get("linhas"):
+        if segundos is not None:
+            st.caption(f"{segundos:.0f} s")
         return
     df = para_df(r["colunas"], r["linhas"])
     g = grafico(df)
@@ -166,11 +183,13 @@ with st.sidebar:
     st.divider()
     if st.button("Limpar conversa", use_container_width=True):
         st.session_state.historico = []
-    st.caption("A IA (Gemini) só escreve a consulta e o texto. Os números vêm do banco, "
-               "aberto só para leitura. Confira sempre a tabela e o SQL.")
+    st.caption("Um roteador decide se a pergunta vai para os dados (SQL), para a documentação (RAG) ou "
+               "para os dois. A IA (Gemini) só escreve a consulta e o texto: os números vêm do banco, aberto só "
+               "para leitura, e as explicações vêm de trechos citados. Confira sempre a tabela e as fontes.")
 
 st.title("Pergunte aos dados")
-st.caption("Pergunte em português. A resposta vem com a tabela que a sustenta e o SQL usado.")
+st.caption("Pergunte em português sobre números (preço, volume, destinos, dólar) ou sobre o porquê das regras. "
+           "A resposta vem com a tabela e o SQL, ou com os trechos de documentação citados.")
 
 historico: list[dict] = st.session_state.setdefault("historico", [])
 for msg in historico:
@@ -192,12 +211,15 @@ if pergunta and a:
     with st.chat_message("assistant", avatar="⛏️"):
         inicio = time.time()
         try:
-            with st.spinner("Consultando os dados..."):
+            with st.spinner("Escolhendo a rota e consultando..."):
                 r = a.perguntar(pergunta)
             segundos = time.time() - inicio
             mostrar_resultado(r, segundos)
             historico.append({"papel": "assistant", "resultado": r, "segundos": segundos})
-            perguntar.registrar(r, segundos)
+            perguntar.registrar({"pergunta": pergunta, "rota": r["rota"], "resposta": r["resposta"],
+                                 "sql": (r["sql"] or {}).get("sql"), "tabelas": (r["sql"] or {}).get("tabelas"),
+                                 "linhas": (r["sql"] or {}).get("linhas", []),
+                                 "fontes_rag": [t["fonte"] for t in (r["rag"] or {}).get("trechos", [])]}, segundos)
         except Exception as e:
             st.error(f"Não consegui responder: {e}")
             historico.append({"papel": "assistant", "erro": f"Não consegui responder: {e}"})
