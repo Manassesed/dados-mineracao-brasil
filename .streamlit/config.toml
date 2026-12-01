@@ -1,0 +1,10 @@
+[theme]
+primaryColor = "#B4532A"
+font = "sans serif"
+
+[server]
+address = "localhost"
+headless = true
+
+[browser]
+gatherUsageStats = false

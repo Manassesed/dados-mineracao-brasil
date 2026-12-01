@@ -15,6 +15,12 @@
     "referencia": "with base as (select pais, toneladas from marts.fct_comercio_minerios_mensal where fluxo = 'export' and produto = 'Cromita' and mes > (select max(mes) - interval 12 month from marts.fct_comercio_minerios_mensal)) select sum(toneladas) filter (where pais = 'China') * 100 / sum(toneladas) from base"
   },
   {
+    "id": "cromita_argentina_12m",
+    "pergunta": "Quantas toneladas de cromita o Brasil exportou para a Argentina nos últimos 12 meses?",
+    "referencia": "select sum(toneladas) from marts.fct_comercio_minerios_mensal where fluxo = 'export' and produto = 'Cromita' and pais = 'Argentina' and mes > (select max(mes) from marts.fct_comercio_minerios_mensal) - interval 12 month",
+    "nota": "Pega a janela de 13 meses (>= em vez de >): daria 693 t em vez de 643 t."
+  },
+  {
     "id": "dolar_out_2026",
     "pergunta": "Qual foi o dólar médio em outubro de 2026?",
     "referencia": "select brl_por_usd_medio from marts.mart_indicadores_mensais where mes = date '2026-10-01'"

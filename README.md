@@ -106,16 +106,22 @@ Pergunte em português e receba a resposta, a tabela que a sustenta e o SQL usad
 .\.venv\Scripts\python.exe agente\perguntar.py      # modo conversa
 ```
 
+**Página web** (só no próprio PC): pergunta, texto, gráfico automático (linha para séries mensais e barras para rankings), tabela com download em CSV, o SQL usado e a data dos dados de cada fonte.
+
+```powershell
+.\abrir-painel.ps1          # abre http://localhost:8501
+```
+
 Como funciona:
 
 1. O catálogo (tabelas, colunas, descrições do dbt e valores possíveis) vai junto com a pergunta para o Gemini, que devolve um SQL.
 2. O SQL roda no DuckDB **só para leitura e sem acesso a arquivos**. Só um `SELECT` é aceito, com limite de 30 s e 200 linhas. Se der erro, o erro volta para o modelo corrigir (até 2 vezes).
 3. O Gemini escreve a resposta usando só os números do resultado. As perguntas ficam registradas em `logs/perguntas.jsonl`.
 
-**Avaliação:** `agente/perguntas_teste.json` traz 8 perguntas, cada uma com uma consulta SQL de referência escrita à mão, e uma pergunta fora do escopo, que o agente deve recusar. O valor esperado sai do banco na hora, então o teste continua válido depois de cada atualização. Resultado em 01/12/2026: **8/8**, em duas rodadas.
+**Avaliação:** `agente/perguntas_teste.json` traz 9 perguntas: 8 com uma consulta SQL de referência escrita à mão e 1 fora do escopo, que o agente deve recusar. O valor esperado sai do banco na hora, então o teste continua válido depois de cada atualização. Resultado em 01/12/2026: **9/9**, em duas rodadas.
 
 ```powershell
-.\.venv\Scripts\python.exe agentevaliar.py
+.\.venv\Scripts\python.exe agente\avaliar.py
 ```
 
 A avaliação já pegou um erro real: o modelo chamava uma CTE de `pivot`, que é palavra reservada do DuckDB, e não conseguia corrigir sozinho com a mensagem de erro. Virou regra nas instruções.

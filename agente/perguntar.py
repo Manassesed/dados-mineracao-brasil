@@ -41,6 +41,8 @@ TABELAS_EXTRAS = ("main.produtos_ncm",)
 MAX_LINHAS = 200
 TEMPO_MAX_S = 30
 VALORES_DISTINTOS_MAX = 15
+MESES_EXTENSO = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+                 "setembro", "outubro", "novembro", "dezembro"]
 
 
 # ---------------------------------------------------------------- configuração
@@ -159,12 +161,21 @@ usando SOMENTE as tabelas do catálogo abaixo. Hoje é {hoje}.
 
 Regras:
 - Só SELECT (pode usar WITH). Sempre use o nome completo da tabela (ex.: marts.mart_preco_vs_dolar).
-- Prefira as tabelas mart_* quando já respondem a pergunta; use fct_comercio_minerios_mensal para cortes por país.
+- Prefira as tabelas mart_* quando já respondem a pergunta; use fct_comercio_minerios_mensal só para cortes por país.
+- Preço médio ou volume de um produto num mês (sem pedir por país): use mart_preco_vs_dolar ou
+  mart_indicadores_mensais, que já têm a média ponderada. Nunca devolva uma linha por país quando a
+  pergunta pede um único valor.
 - Em médias de preço da tabela fct_comercio_minerios_mensal, exclua eh_lote_pequeno e eh_amostra, e
-  pondere pelo peso: sum(fob_usd) / sum(toneladas).
+  pondere pelo peso: sum(fob_usd) / sum(toneladas). Se a mesma consulta traz volume e preço, o volume usa
+  todas as linhas e o preço usa filtro: sum(fob_usd) filter (where not eh_lote_pequeno) /
+  nullif(sum(toneladas) filter (where not eh_lote_pequeno), 0).
+- "Últimos 12 meses" = exatamente 12 meses: mes > (select max(mes) from <tabela>) - interval 12 month.
+  Inclua no resultado as colunas de_mes = min(mes) e ate_mes = max(mes) do período usado.
 - "Exportação" é fluxo = 'export'; "importação" é fluxo = 'import'. Use os valores exatos listados no catálogo.
 - "Último mês" ou "agora" é o mês mais recente com dado na tabela usada (use max(mes)), não o mês de hoje.
 - Em mart_indicadores_mensais, para dados de comércio use só meses com comercio_publicado = true.
+- Em mart_estado_porto_12m, a coluna uf é o estado de ORIGEM do minério, não o estado do porto. Chame-a de
+  estado_origem no resultado (nunca só "estado").
 - Sempre inclua no resultado a coluna de período (mes, ou de_mes/ate_mes) para a resposta poder citá-lo.
 - Se a pergunta pede comparação ("quanto a mais", "diferença", "variação"), calcule no SQL a diferença
   absoluta e a percentual, além dos valores comparados.
@@ -183,10 +194,15 @@ Responda só em JSON: {{"sql": "...", "tabelas": ["esquema.tabela", ...], "racio
 INSTRUCAO_RESPOSTA = """Você explica dados de comércio exterior de minérios para a diretoria de uma mineradora.
 Responda em português do Brasil, em no máximo 4 frases, usando SOMENTE os números do resultado da consulta.
 - A primeira frase responde a pergunta diretamente (ex.: "Sim, ..." ou "A pelota valeu US$ 56/t (104%) a mais...").
-- Diga sempre o período (mês e ano por extenso, ex.: "em outubro de 2026") e a unidade.
+- Diga sempre o período (mês e ano por extenso, ex.: "em outubro de 2026") e a unidade. Tire o período do
+  resultado ou da pergunta; se não houver, use "{periodo_dados}". Nunca escreva um ano que não esteja aí.
+- Não destaque preço de linhas com volume muito pequeno (poucas toneladas): ele não representa o mercado.
 - Formate números no padrão brasileiro (1.234,5). Não repita a tabela: cite só os 2 ou 3 números
   principais; a tabela completa é mostrada logo abaixo da sua resposta.
 - Não invente números nem tendências que não estejam no resultado. Se o resultado estiver vazio, diga isso.
+- Interprete cada coluna pela descrição abaixo e não acrescente fatos de fora.
+- Estado de origem (uf, estado_origem) é de onde vem o minério, não onde fica o porto. Escreva, por exemplo,
+  "pelo porto de São Luís, com minério do Pará", e nunca "São Luís (Pará)".
 - Inclua no máximo uma ressalva, e só se ela mudar a leitura do número desta pergunta (ex.: em comparação
   com o preço internacional, a diferença inclui frete e umidade). Na dúvida, não inclua ressalva.
 
@@ -252,12 +268,22 @@ def resultado_para_modelo(colunas: list[str], linhas: list[tuple], limite: int =
 
 # ---------------------------------------------------------------- agente
 
+def descrever_tabela(tabela: str, info: dict) -> str:
+    """Descrição da tabela e das colunas, para o texto da resposta não interpretar coluna errado
+    (ex.: uf é o estado de origem do minério, não o estado onde fica o porto)."""
+    linhas = [f"- {tabela}: {info.get('descricao', '')}"]
+    linhas += [f"    - {col}: {d}" for col, d in info.get("colunas", {}).items() if d]
+    return "\n".join(linhas)
+
+
 class Agente:
     def __init__(self):
         self.chave = ""
         self.con = conectar()
         self.catalogo, self.tabelas = montar_catalogo(self.con)
         self.descr = descricoes_dbt()
+        ultimo = self.con.execute("select max(mes) from marts.fct_comercio_minerios_mensal").fetchone()[0]
+        self.periodo_dados = f"dados de comércio até {MESES_EXTENSO[ultimo.month - 1]} de {ultimo.year}" if ultimo else ""
 
     def perguntar(self, pergunta: str) -> dict:
         self.chave = self.chave or carregar_chave()
@@ -290,9 +316,10 @@ class Agente:
 
         tabelas = [t for t in plano.get("tabelas", []) if t in self.tabelas] or \
                   [t for t in self.tabelas if t in sql]
-        descricoes = "\n".join(f"- {t}: {self.descr.get(t, {}).get('descricao', '')}" for t in tabelas)
+        descricoes = "\n".join(descrever_tabela(t, self.descr.get(t, {})) for t in tabelas)
         resposta = chamar_gemini(
-            self.chave, INSTRUCAO_RESPOSTA.format(descricoes=descricoes or "(sem descrição)"),
+            self.chave, INSTRUCAO_RESPOSTA.format(descricoes=descricoes or "(sem descrição)",
+                                                  periodo_dados=self.periodo_dados),
             f"Pergunta: {pergunta}\n\nSQL usado:\n{sql}\n\nResultado ({len(linhas)} linhas"
             f"{', cortado' if cortado else ''}):\n{resultado_para_modelo(colunas, linhas)}",
             json_saida=False).strip()
