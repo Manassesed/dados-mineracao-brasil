@@ -21,3 +21,26 @@ seeds:
                 values: ["Minério de ferro", "Cromita", "Manganês"]
       - name: subproduto
         description: "Tipo dentro do produto, resumido da descrição oficial do NCM (raw.comex_minerios.ncm_descricao). Corrigido em 11/11/2026: os dois NCMs de manganês têm teor de 20% ou mais; a diferença entre eles é ser aglomerado ou não."
+
+  - name: alertas_dolar_conferidos
+    description: "Saltos do dólar acima de 5% que já foram conferidos por uma pessoa: se foi choque real de mercado ou erro da fonte, com o motivo e onde foi conferido. O teste de alerta ignora as datas daqui; mart_alertas_dolar mostra a conclusão ao lado do alerta."
+    meta:
+      dono: "Equipe de dados AAMA (estudo)"
+      classificacao: "publico"
+    config:
+      column_types: {data: date, conclusao: varchar, motivo: varchar, conferido_em: date, fonte: varchar}
+    columns:
+      - name: data
+        data_tests: [not_null, unique]
+      - name: conclusao
+        description: "choque real ou erro da fonte."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["choque real", "erro da fonte"]
+      - name: motivo
+        data_tests: [not_null]
+      - name: fonte
+        description: "Onde a conferência foi feita."
+        data_tests: [not_null]

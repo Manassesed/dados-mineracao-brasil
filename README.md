@@ -44,6 +44,7 @@ APIs públicas
 
 - **79 verificações de qualidade** a cada execução: chaves únicas, campos obrigatórios, faixas de valor, relacionamento com a tabela mestre de produtos e testes de regra de negócio.
 - **Alerta de dado desatualizado**: aviso se uma fonte passa 7 dias sem atualizar, erro após 30.
+- **Alertas conferidos por uma pessoa**: um salto do dólar acima de 5% gera aviso até alguém registrar em `alertas_dolar_conferidos.csv` se foi choque real ou erro da fonte, com o motivo e onde conferiu. Exemplo: 26/10/2026, +9,19%, choque real (reação ao 2º turno da eleição), conferido na PTAX do Banco Central.
 - **Documentação e linhagem** de cada tabela e coluna (`dbt docs`).
 - **Rastreabilidade**: cada linha bruta guarda de onde veio e quando.
 - **Regras de negócio versionadas no Git**, com o motivo de cada uma. Os cortes de amostra (1 t) e lote pequeno (10 t) ficam em `dbt_project.yml` (`vars`), num lugar só.

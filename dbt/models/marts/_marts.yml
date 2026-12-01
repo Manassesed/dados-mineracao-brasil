@@ -137,7 +137,7 @@ models:
         description: "Participação no volume exportado do produto no período, em %."
 
   - name: mart_alertas_dolar
-    description: "Dias em que o dólar variou mais de 5% contra o dia útil anterior, do mais recente para o mais antigo. Pode ser choque real de mercado ou falha na fonte: conferir antes de usar."
+    description: "Dias em que o dólar variou mais de 5% contra o dia útil anterior, do mais recente para o mais antigo, com a conclusão da conferência humana (seed alertas_dolar_conferidos). Sem conferência, aparece como pendente."
     meta:
       uso: "Painel: aviso de câmbio para a diretoria"
     columns:
@@ -146,6 +146,11 @@ models:
         data_tests: [not_null, unique]
       - name: variacao_pct
         description: "Variação contra o dia útil anterior, em %."
+      - name: conclusao
+        description: "choque real, erro da fonte ou pendente de conferência."
+        data_tests: [not_null]
+      - name: motivo
+        description: "Explicação de quem conferiu (ex.: evento de mercado)."
 
   - name: mart_indicadores_mensais
     description: "Uma linha por mês: exportação de minério de ferro e manganês, exportação e importação de cromita, câmbio e chuva no local configurado. Os meses mais recentes podem ter câmbio e chuva, mas ainda não ter comércio publicado (comercio_publicado = false)."
