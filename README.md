@@ -129,9 +129,24 @@ Como funciona:
 
 A avaliação já pegou um erro real: o modelo chamava uma CTE de `pivot`, que é palavra reservada do DuckDB, e não conseguia corrigir sozinho com a mensagem de erro. Virou regra nas instruções.
 
+## RAG: perguntas sobre a documentação
+
+O agente de dados responde **números** (a IA escreve SQL e o banco calcula). O RAG responde **conhecimento em texto**: por que uma regra existe, como algo foi decidido, o que um alerta significa. Ele busca os trechos de documentação mais parecidos com a pergunta e a IA responde só com eles, citando a fonte de cada afirmação.
+
+```powershell
+.\.venv\Scripts\python.exe agente\rag.py --indexar      # lê os documentos e gera os embeddings
+.\.venv\Scripts\python.exe agente\rag.py "Por que lotes abaixo de 10 t ficam fora da média?"
+.\.venv\Scripts\python.exe agente\avaliar_rag.py        # avaliação
+```
+
+- **Documentos (51 trechos):** seções deste README, descrições do dbt de cada tabela e coluna, comentários dos modelos e testes SQL, docstrings da ingestão e tabelas de referência. Só material que já é público aqui.
+- **Embeddings:** Gemini `gemini-embedding-2`, plano grátis, 768 dimensões. Só trechos novos ou alterados são reenviados (hash do texto).
+- **Índice e busca:** arquivo separado `dados/rag.duckdb`, para não disputar o banco com o pipeline, e similaridade de cosseno nativa do DuckDB, sem extensão. Abaixo de 0,55 de similaridade, o trecho não conta. Perguntas fora do escopo ficam em cerca de 0,51, e as do projeto acima de 0,60.
+- **Avaliação:** 8 perguntas, uma delas fora do escopo, medindo separadamente se a **busca** achou o documento certo, se a resposta **cita** a fonte e se o **conteúdo** esperado aparece. Resultado em 01/12/2026: **8/8**. Na primeira rodada, a pergunta "por que consultar ano a ano?" falhou porque a explicação estava nas docstrings da ingestão, que ainda não eram indexadas.
+
 ## Próximos passos
 
-- **Agente de perguntas**: conjunto de perguntas de teste com respostas conferidas, página web e RAG para documentos.
+- **Agente híbrido**: um roteador que manda perguntas de número para o SQL, de regra e motivo para o RAG, e as mistas para os dois.
 - Novas fontes públicas: ANM (produção mineral) e ANTAQ (movimentação nos portos).
 - Repetir o fluxo no Microsoft Fabric para comparar.
 

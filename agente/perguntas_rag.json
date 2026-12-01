@@ -1,0 +1,50 @@
+[
+  {
+    "id": "lote_pequeno_motivo",
+    "pergunta": "Por que lotes abaixo de 10 t ficam fora da média de preço?",
+    "fontes_esperadas": ["fct_comercio_minerios_mensal", "mart_preco_por_tipo", "O que os testes encontraram"],
+    "conteudo_esperado": ["distorc", "granel", "4.000", "equador"]
+  },
+  {
+    "id": "dolar_salto",
+    "pergunta": "O que aconteceu com o dólar em 26 de outubro de 2026? Foi erro nos dados?",
+    "fontes_esperadas": ["alertas_dolar_conferidos"],
+    "conteudo_esperado": ["eleição", "choque real"]
+  },
+  {
+    "id": "dezembros",
+    "pergunta": "Por que a ingestão do Comex Stat consulta ano a ano?",
+    "fontes_esperadas": ["O que os testes encontraram", "comex_meses_faltando", "função baixar_comex"],
+    "nota": "A docstring de baixar_comex (ingestao/ingerir.py) é a explicação mais direta; entrou no índice em 01/12/2026.",
+    "conteudo_esperado": ["dezembro"]
+  },
+  {
+    "id": "sensibilidade",
+    "pergunta": "A regra de lote pequeno muda muito o preço médio? Como isso é verificado?",
+    "fontes_esperadas": ["mart_sensibilidade_lote_pequeno", "Governança"],
+    "conteudo_esperado": ["1,09", "5%", "20 t", "cortes"]
+  },
+  {
+    "id": "ncm_pelota",
+    "pergunta": "Qual é o código NCM das pelotas de minério de ferro?",
+    "fontes_esperadas": ["produtos_ncm"],
+    "conteudo_esperado": ["26011210"]
+  },
+  {
+    "id": "desconto_frete",
+    "pergunta": "A diferença entre o preço brasileiro e o internacional do ferro é só desconto comercial?",
+    "fontes_esperadas": ["mart_ferro_brasil_vs_mundo"],
+    "conteudo_esperado": ["frete"]
+  },
+  {
+    "id": "como_rodar",
+    "pergunta": "Como eu rodo o pipeline completo?",
+    "fontes_esperadas": ["Como rodar", "Arquitetura"],
+    "conteudo_esperado": ["executar.ps1"]
+  },
+  {
+    "id": "fora_do_escopo",
+    "pergunta": "Qual a receita de bolo de cenoura?",
+    "espera_recusa": true
+  }
+]
