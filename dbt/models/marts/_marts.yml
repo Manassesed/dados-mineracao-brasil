@@ -179,3 +179,35 @@ models:
         description: "Dias com 10 mm ou mais de chuva."
       - name: comercio_publicado
         description: "Indica se o Comex Stat já publicou o mês."
+
+  - name: mart_sensibilidade_lote_pequeno
+    description: "Governança da regra de lote pequeno: preço médio de exportação dos últimos 12 meses publicados, recalculado com cada corte alternativo (1, 5, 10 e 20 t) e comparado com o corte em uso (10 t). Nível 'produto' julga o lote por país, mês e produto; nível 'tipo' julga por país, mês e NCM (ex.: pelota contra finos). Se a variação passar de 5%, o resultado depende da regra e merece revisão."
+    meta:
+      uso: "Página de governança: o número muda se a regra mudar?"
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["nivel", "produto", "tipo", "corte_t"]}
+    columns:
+      - name: nivel
+        description: "produto (lote julgado por país, mês e produto) ou tipo (por país, mês e NCM)."
+        data_tests: [not_null]
+      - name: tipo
+        description: "Tipo do produto (subproduto da tabela de NCM), ou 'Todos' no nível produto."
+      - name: corte_t
+        description: "Corte testado, em toneladas: lotes abaixo dele ficam fora da média de preço."
+        data_tests: [not_null]
+      - name: eh_corte_atual
+        description: "Indica o corte em uso no projeto (variável lote_pequeno_kg)."
+      - name: lotes_fora
+        description: "Quantidade de combinações país e mês que ficam fora da média com esse corte."
+      - name: volume_fora_pct
+        description: "Participação, em %, do volume que fica fora da média com esse corte."
+      - name: preco_usd_por_t
+        description: "Preço médio FOB ponderado pelo peso, em dólares por tonelada, com esse corte."
+      - name: var_vs_corte_atual_pct
+        description: "Diferença, em %, entre o preço com esse corte e o preço com o corte em uso."
+        data_tests:
+          - entre:
+              arguments: {minimo: -5, maximo: 5}
+              config:
+                severity: warn

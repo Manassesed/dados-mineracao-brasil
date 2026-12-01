@@ -277,13 +277,21 @@ def descrever_tabela(tabela: str, info: dict) -> str:
 
 
 class Agente:
+    """O banco é aberto só durante cada uso e fechado logo depois. Uma conexão aberta o tempo todo
+    (por exemplo, com a página web ligada) trava o arquivo e faz a atualização mensal do pipeline falhar."""
+
     def __init__(self):
         self.chave = ""
-        self.con = conectar()
-        self.catalogo, self.tabelas = montar_catalogo(self.con)
+        with conectar() as con:
+            self.catalogo, self.tabelas = montar_catalogo(con)
+            ultimo = con.execute("select max(mes) from marts.fct_comercio_minerios_mensal").fetchone()[0]
         self.descr = descricoes_dbt()
-        ultimo = self.con.execute("select max(mes) from marts.fct_comercio_minerios_mensal").fetchone()[0]
         self.periodo_dados = f"dados de comércio até {MESES_EXTENSO[ultimo.month - 1]} de {ultimo.year}" if ultimo else ""
+
+    def consultar(self, sql: str) -> list[tuple]:
+        """Consulta de apoio (referências da avaliação, frescor da página), com conexão aberta e fechada na hora."""
+        with conectar() as con:
+            return con.execute(sql).fetchall()
 
     def perguntar(self, pergunta: str) -> dict:
         self.chave = self.chave or carregar_chave()
@@ -304,7 +312,8 @@ class Agente:
                 return {"pergunta": pergunta, "resposta": plano.get("raciocinio") or "Não consigo responder com estes dados.",
                         "sql": "", "tabelas": [], "colunas": [], "linhas": []}
             try:
-                colunas, linhas, cortado = executar_sql(self.con, sql)
+                with conectar() as con:
+                    colunas, linhas, cortado = executar_sql(con, sql)
                 erro = ""
                 break
             except Exception as e:                      # erro de SQL: devolve ao modelo para corrigir

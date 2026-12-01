@@ -61,14 +61,13 @@ def agente() -> perguntar.Agente | None:
 
 def frescor(a: perguntar.Agente) -> dict:
     if "frescor" not in st.session_state:
-        con = a.con
         st.session_state.frescor = {
-            "Comércio (Comex Stat)": con.execute(
-                "select max(mes) from marts.mart_indicadores_mensais where comercio_publicado").fetchone()[0],
-            "Preço internacional (FMI)": con.execute(
-                "select max(mes) from marts.mart_ferro_brasil_vs_mundo").fetchone()[0],
-            "Dólar (Banco Central)": con.execute(
-                "select max(mes) from marts.mart_indicadores_mensais where brl_por_usd_medio is not null").fetchone()[0],
+            "Comércio (Comex Stat)": a.consultar(
+                "select max(mes) from marts.mart_indicadores_mensais where comercio_publicado")[0][0],
+            "Preço internacional (FMI)": a.consultar(
+                "select max(mes) from marts.mart_ferro_brasil_vs_mundo")[0][0],
+            "Dólar (Banco Central)": a.consultar(
+                "select max(mes) from marts.mart_indicadores_mensais where brl_por_usd_medio is not null")[0][0],
         }
     return st.session_state.frescor
 

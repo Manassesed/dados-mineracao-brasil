@@ -73,7 +73,7 @@ def main() -> int:
             ok = not r["sql"]
             detalhe = "recusou" if ok else f"gerou SQL: {r['sql'][:120]}"
         else:
-            esperado = agente.con.execute(caso["referencia"]).fetchone()[0]
+            esperado = agente.consultar(caso["referencia"])[0][0]
             ok = contem(esperado, r["linhas"])
             detalhe = f"esperado {perguntar.formatar_valor(esperado)}"
             if not ok:

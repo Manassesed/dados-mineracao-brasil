@@ -9,6 +9,13 @@ macro-paths: ["macros"]
 target-path: "target"
 clean-targets: ["target", "dbt_packages"]
 
+# Regras de negócio com valor ajustável. Mudar aqui muda todos os modelos que as usam.
+vars:
+  amostra_kg: 1000          # abaixo disso o envio é amostra: preço por tonelada não faz sentido
+  lote_pequeno_kg: 10000    # abaixo disso o lote fica fora das médias de preço do minério a granel
+  # Cortes alternativos testados todo mês em mart_sensibilidade_lote_pequeno (sugestão recebida em 11/2026).
+  sensibilidade_cortes_t: [1, 5, 10, 20]
+
 models:
   aama_dados:
     +meta:

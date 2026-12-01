@@ -46,7 +46,8 @@ APIs públicas
 - **Alerta de dado desatualizado**: aviso se uma fonte passa 7 dias sem atualizar, erro após 30.
 - **Documentação e linhagem** de cada tabela e coluna (`dbt docs`).
 - **Rastreabilidade**: cada linha bruta guarda de onde veio e quando.
-- **Regras de negócio versionadas no Git**, com o motivo de cada uma.
+- **Regras de negócio versionadas no Git**, com o motivo de cada uma. Os cortes de amostra (1 t) e lote pequeno (10 t) ficam em `dbt_project.yml` (`vars`), num lugar só.
+- **Análise de sensibilidade das regras**: `mart_sensibilidade_lote_pequeno` recalcula todo mês o preço médio com cortes de 1, 5, 10 e 20 t. Se a diferença para o corte em uso passar de 5%, um teste avisa. Em 12/2026, a diferença máxima foi de 1,09% (cromita): a regra tira os lotes que distorcem o preço por país sem mudar as médias.
 
 ## O que os testes encontraram
 
@@ -58,7 +59,7 @@ Os testes não ficaram só de enfeite. Três regras do projeto nasceram de teste
 
 ## Exemplos de resposta (dados até outubro de 2026)
 
-- Em setembro de 2026 (último mês com o preço do FMI), o minério de ferro brasileiro saiu, em média, a **55,8% do preço internacional**; um ano antes eram 63,8%. Parte da diferença é frete e umidade, não só desconto.
+- Em outubro de 2026, o minério de ferro brasileiro saiu, em média, a **57,2% do preço internacional**; um ano antes eram 66,4%. Parte da diferença é frete e umidade, não só desconto.
 - A **China** comprou cerca de 71% do ferro, 73% do manganês e 89% da cromita exportados pelo Brasil.
 - Nos 12 meses até outubro, a **pelota** foi vendida por cerca de **72% a mais** por tonelada que os finos; só em outubro, 104% a mais.
 - **88,6%** da cromita exportada nos últimos 12 meses saiu do Amapá: 85,4% pelo porto de Santana e 3,2% por Belém.
@@ -76,6 +77,7 @@ Os números mudam a cada atualização mensal.
 | `mart_estado_porto_12m` | Quem exporta e por qual porto? |
 | `mart_indicadores_mensais` | Visão mensal de mercado, câmbio e clima |
 | `mart_alertas_dolar` | O dólar teve algum salto fora do normal? |
+| `mart_sensibilidade_lote_pequeno` | O preço muda se a regra de lote pequeno mudar? |
 
 ## Como rodar
 
