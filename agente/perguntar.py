@@ -171,6 +171,8 @@ Regras:
   nullif(sum(toneladas) filter (where not eh_lote_pequeno), 0).
 - Em perguntas de preço por mês (um mês, uma série ou maior/menor preço), use mart_preco_vs_dolar e inclua
   a coluna eh_volume_baixo no resultado (em mart_indicadores_mensais, a coluna <produto>_volume_baixo).
+- Em mart_sensibilidade_lote_pequeno, o preço de um produto (ex.: "a cromita") é nivel = 'produto'. Use
+  nivel = 'tipo' só se a pergunta citar um tipo (ex.: pelota, finos, "outros minérios de cromo").
 - "Últimos 12 meses" = exatamente 12 meses: mes > (select max(mes) from <tabela>) - interval 12 month.
   Inclua no resultado as colunas de_mes = min(mes) e ate_mes = max(mes) do período usado.
 - "Exportação" é fluxo = 'export'; "importação" é fluxo = 'import'. Use os valores exatos listados no catálogo.
