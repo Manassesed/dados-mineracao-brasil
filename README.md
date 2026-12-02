@@ -139,6 +139,8 @@ O agente de dados responde **números** (a IA escreve SQL e o banco calcula). O 
 .\.venv\Scripts\python.exe agente\avaliar_rag.py        # avaliação
 ```
 
+O `executar.ps1` atualiza o índice no fim de cada execução, inclusive a mensal agendada. Só os trechos novos ou alterados geram embeddings. Se essa etapa falhar (sem chave, sem internet), o resto do pipeline não é afetado e o índice anterior continua valendo.
+
 - **Documentos (51 trechos):** seções deste README, descrições do dbt de cada tabela e coluna, comentários dos modelos e testes SQL, docstrings da ingestão e tabelas de referência. Só material que já é público aqui.
 - **Embeddings:** Gemini `gemini-embedding-2`, plano grátis, 768 dimensões. Só trechos novos ou alterados são reenviados (hash do texto).
 - **Índice e busca:** arquivo separado `dados/rag.duckdb`, para não disputar o banco com o pipeline, e similaridade de cosseno nativa do DuckDB, sem extensão. Abaixo de 0,55 de similaridade, o trecho não conta. Perguntas fora do escopo ficam em cerca de 0,51, e as do projeto acima de 0,60.
