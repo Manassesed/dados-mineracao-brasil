@@ -80,6 +80,53 @@ sources:
             description: "Primeiro dia do mês, formato aaaa-mm-dd."
             data_tests: [not_null, unique]
 
+      # ANM: o site bloqueia programas, então o arquivo é baixado à mão (pasta em config/fontes.json).
+      # O frescor mede a data do ARQUIVO, não a da ingestão: avisa quando passa da hora de baixar de novo.
+      - name: anm_cfem
+        description: "Arrecadação da CFEM (royalty da mineração) por mês de pagamento, substância, estado e município, ANM. Todas as substâncias. CPF/CNPJ, número do processo e tipo de pessoa não entram (CPF é dado pessoal)."
+        loaded_at_field: _arquivo_modificado_em
+        freshness:
+          warn_after: {count: 45, period: day}
+          error_after: {count: 120, period: day}
+        meta: {fonte_url: "https://dadosabertos.anm.gov.br/CFEM/CFEM_Arrecadacao_2022_2026.csv", catalogo: "https://dados.gov.br/dados/conjuntos-dados/sistema-arrecadacao", atualizacao: "diária na fonte; baixada à mão", licenca: "dados abertos governamentais"}
+        columns:
+          - name: ano
+            data_tests: [not_null]
+          - name: mes
+            data_tests: [not_null]
+          - name: substancia
+            description: "Substância em maiúsculas, como declarada (ex.: 'MINÉRIO DE FERRO' e também 'FERRO')."
+          - name: valor_recolhido
+            description: "Valor pago de CFEM em reais, vírgula decimal."
+          - name: quantidade_comercializada
+            description: "Quantidade declarada. Tem erros grosseiros de declaração (ex.: ferro somando trilhões de toneladas em mai/2025); não é usada nos marts."
+
+      - name: anm_producao_bruta
+        description: "Anuário Mineral Brasileiro (AMB), produção bruta (minério ROM, como sai da mina) por ano, estado e substância, ANM. Dado declaratório do Relatório Anual de Lavra."
+        loaded_at_field: _arquivo_modificado_em
+        freshness:
+          warn_after: {count: 45, period: day}
+          error_after: {count: 400, period: day}
+        meta: {fonte_url: "https://dadosabertos.anm.gov.br/AMB/Producao_Bruta.csv", catalogo: "https://dados.gov.br/dados/conjuntos-dados/anuario-mineral-brasileiro-amb", atualizacao: "anual (ano-base), com retificações diárias", licenca: "dados abertos governamentais"}
+        columns:
+          - name: ano
+            data_tests: [not_null]
+          - name: substancia
+            data_tests: [not_null]
+
+      - name: anm_producao_beneficiada
+        description: "Anuário Mineral Brasileiro (AMB), produção beneficiada (depois do tratamento na usina) por ano, estado e substância, com o metal contido e as vendas, ANM."
+        loaded_at_field: _arquivo_modificado_em
+        freshness:
+          warn_after: {count: 45, period: day}
+          error_after: {count: 400, period: day}
+        meta: {fonte_url: "https://dadosabertos.anm.gov.br/AMB/Producao_Beneficiada.csv", catalogo: "https://dados.gov.br/dados/conjuntos-dados/anuario-mineral-brasileiro-amb", atualizacao: "anual (ano-base), com retificações diárias", licenca: "dados abertos governamentais"}
+        columns:
+          - name: ano
+            data_tests: [not_null]
+          - name: substancia
+            data_tests: [not_null]
+
       - name: _log_ingestao
         description: "Registro de cada execução da ingestão: tabela, linhas, status e erro."
         loaded_at_field: executado_em

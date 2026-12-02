@@ -178,6 +178,34 @@ def gravar(con: duckdb.DuckDBPyConnection, tabela: str, fonte: str, linhas: list
     con.executemany(f"INSERT INTO raw.{tabela} VALUES ({marcadores})", valores)
 
 
+def gravar_arquivo_local(con: duckdb.DuckDBPyConnection, tabela: str, cfg: dict) -> int:
+    """Fontes baixadas à mão (o site da ANM bloqueia programas): lê os CSVs da pasta configurada.
+
+    Mesmas regras da camada bruta: texto como veio, origem em cada linha, tabela substituída inteira.
+    Só as colunas listadas em config/fontes.json entram (a CFEM traz CPF de pessoa física, que fica de fora).
+    A data do arquivo vai em _arquivo_modificado_em, para o dbt avisar quando o arquivo estiver velho.
+    """
+    pasta = RAIZ / CONFIG["anm"]["pasta"]
+    arquivos = sorted(pasta.glob(cfg["padrao"]))
+    if not arquivos:
+        raise RuntimeError(f"nenhum arquivo {cfg['padrao']} em {pasta}. Baixe pelo navegador em {cfg['url']} "
+                           "(o site bloqueia programas). Os dados anteriores foram mantidos.")
+    modificado = datetime.fromtimestamp(max(a.stat().st_mtime for a in arquivos), timezone.utc)
+    lista = ", ".join("'" + str(a).replace("\\", "/").replace("'", "''") + "'" for a in arquivos)
+    colunas = ", ".join(f'"{origem}" AS {nome}' for nome, origem in cfg["colunas"].items())
+    origem = f"{cfg['url']} (arquivo local: {', '.join(a.name for a in arquivos)})"
+    con.execute(f"""
+        CREATE OR REPLACE TABLE raw.{tabela} AS
+        SELECT {colunas},
+               'Agência Nacional de Mineração - dados abertos' AS _fonte,
+               ?::VARCHAR AS _url,
+               ?::TIMESTAMPTZ AS _arquivo_modificado_em,
+               ?::TIMESTAMPTZ AS _ingerido_em
+        FROM read_csv([{lista}], encoding = 'latin-1', all_varchar = true, union_by_name = true)""",
+        [origem, modificado, AGORA])
+    return con.execute(f"SELECT count(*) FROM raw.{tabela}").fetchone()[0]
+
+
 def main() -> int:
     BANCO.parent.mkdir(exist_ok=True)
     con = duckdb.connect(str(BANCO))
@@ -195,6 +223,17 @@ def main() -> int:
             con.execute("INSERT INTO raw._log_ingestao VALUES (?, ?, ?, 'ok', NULL, ?)", [tabela, fonte, len(linhas), AGORA])
             print(f"ok    raw.{tabela:<16} {len(linhas):>6} linhas  ({fonte})")
         except Exception as erro:  # registra e segue com as outras fontes
+            falhas += 1
+            con.execute("INSERT INTO raw._log_ingestao VALUES (?, ?, 0, 'erro', ?, ?)", [tabela, fonte, str(erro)[:500], AGORA])
+            print(f"ERRO  raw.{tabela:<16} {erro}")
+
+    fonte = "Agência Nacional de Mineração - dados abertos (arquivo baixado à mão)"
+    for tabela, cfg in CONFIG["anm"]["arquivos"].items():
+        try:
+            n = gravar_arquivo_local(con, tabela, cfg)
+            con.execute("INSERT INTO raw._log_ingestao VALUES (?, ?, ?, 'ok', NULL, ?)", [tabela, fonte, n, AGORA])
+            print(f"ok    raw.{tabela:<16} {n:>6} linhas  (ANM, arquivo local)")
+        except Exception as erro:
             falhas += 1
             con.execute("INSERT INTO raw._log_ingestao VALUES (?, ?, 0, 'erro', ?, ?)", [tabela, fonte, str(erro)[:500], AGORA])
             print(f"ERRO  raw.{tabela:<16} {erro}")

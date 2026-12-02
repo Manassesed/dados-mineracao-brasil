@@ -48,6 +48,22 @@
     "nota": "Mês com volume baixo (6 mil t, cerca de 6% da mediana de 12 meses): a resposta precisa avisar."
   },
   {
+    "id": "anm_producao_ferro_2025",
+    "pergunta": "Quantas toneladas de minério de ferro beneficiado o Brasil produziu em 2025?",
+    "referencia": "select sum(producao_beneficiada_t) from marts.mart_producao_anual where ano = 2025 and produto = 'Minério de ferro'"
+  },
+  {
+    "id": "anm_manganes_estado_lider",
+    "pergunta": "Qual estado mais produziu manganês beneficiado no último ano do Anuário Mineral?",
+    "referencia": "select uf from marts.mart_producao_anual where produto = 'Manganês' and ano = (select max(ano) from marts.mart_producao_anual) order by producao_beneficiada_t desc nulls last limit 1"
+  },
+  {
+    "id": "anm_cfem_ferro_ultimo_mes_completo",
+    "pergunta": "Quanto o minério de ferro pagou de CFEM no último mês com dados completos?",
+    "referencia": "select sum(valor_recolhido_brl) from marts.mart_cfem_mensal where produto = 'Minério de ferro' and mes = (select max(mes) from marts.mart_cfem_mensal where not mes_incompleto)",
+    "nota": "Em 12/2026 a ANM só tinha publicado por inteiro até jun/2026; jul a nov estão incompletos."
+  },
+  {
     "id": "fora_do_escopo",
     "pergunta": "Qual foi o lucro líquido da Vale em 2026?",
     "espera_recusa": true

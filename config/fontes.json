@@ -14,6 +14,43 @@
     "descricao": "Preço global do minério de ferro (FMI, CFR China, 62% Fe, US$ por tonelada seca), série mensal PIORECRUSDM publicada no FRED",
     "serie_fred": "PIORECRUSDM"
   },
+  "anm": {
+    "descricao": "Agência Nacional de Mineração (dados abertos). O site bloqueia programas (firewall), então os arquivos são baixados pelo navegador e salvos na pasta abaixo. Catálogo: dados.gov.br, conjuntos 'sistema-arrecadacao' e 'anuario-mineral-brasileiro-amb'.",
+    "pasta": "dados/manual/anm",
+    "arquivos": {
+      "anm_cfem": {
+        "padrao": "CFEM_Arrecadacao_*.csv",
+        "url": "https://dadosabertos.anm.gov.br/CFEM/CFEM_Arrecadacao_2022_2026.csv",
+        "_colunas_fora": "CPF_CNPJ (dado pessoal em pessoa física), Processo, AnoDoProcesso e Tipo_PF_PJ não entram no banco",
+        "colunas": {
+          "ano": "Ano", "mes": "Mês", "substancia": "Substância", "uf": "UF", "codigo_municipio": "CodigoMunicipio",
+          "municipio": "Município", "quantidade_comercializada": "QuantidadeComercializada",
+          "unidade_medida": "UnidadeDeMedida", "valor_recolhido": "ValorRecolhido", "data_criacao": "DataCriacao"
+        }
+      },
+      "anm_producao_bruta": {
+        "padrao": "Producao_Bruta.csv",
+        "url": "https://dadosabertos.anm.gov.br/AMB/Producao_Bruta.csv",
+        "colunas": {
+          "ano": "Ano base", "uf": "UF", "classe": "Classe Substância", "substancia": "Substância Mineral",
+          "producao_rom_t": "Quantidade Produção - Minério ROM (t)", "quantidade_contido": "Quantidade Contido",
+          "unidade_contido": "Unidade de Medida - Contido", "indicacao_contido": "Indicação Contido",
+          "venda_t": "Quantidade Venda (t)", "valor_venda_brl": "Valor Venda (R$)"
+        }
+      },
+      "anm_producao_beneficiada": {
+        "padrao": "Producao_Beneficiada.csv",
+        "url": "https://dadosabertos.anm.gov.br/AMB/Producao_Beneficiada.csv",
+        "colunas": {
+          "ano": "Ano base", "uf": "UF", "classe": "Classe Substância", "substancia": "Substância Mineral",
+          "producao": "Quantidade Produção", "unidade_producao": "Unidade de Medida - Produção",
+          "quantidade_contido": "Quantidade Contido", "unidade_contido": "Unidade de Medida - Contido",
+          "indicacao_contido": "Indicação Contido", "venda": "Quantidade Venda", "unidade_venda": "Unidade de Medida - Venda",
+          "valor_venda_brl": "Valor Venda (R$)"
+        }
+      }
+    }
+  },
   "chuva": {
     "descricao": "Chuva diária (Open-Meteo, dados históricos). Ajuste para as coordenadas da mina.",
     "local": "Marabá-PA (exemplo, trocar pelo local da mina)",

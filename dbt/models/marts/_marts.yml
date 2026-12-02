@@ -103,6 +103,131 @@ models:
           - entre:
               arguments: {minimo: 1, maximo: 2000}
 
+  - name: mart_cfem_mensal
+    description: "CFEM (royalty da mineração, ANM) paga no BRASIL por mês e produto, em reais: total nacional, uma linha por mês e produto. Todo mês do arquivo aparece para todo produto; valor 0 = nenhum pagamento publicado. Mostra a atividade das minas pelo lado do imposto. ATENÇÃO: meses com mes_incompleto = true ainda não foram publicados por inteiro pela ANM (em 12/2026: jul a nov/2026); não use esses meses em totais, médias ou comparações. Por estado: mart_cfem_estado_mensal."
+    meta:
+      uso: "Painel: quanto a mineração paga de royalty"
+      fonte: "ANM, arquivo baixado à mão (dados/manual/anm)"
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["mes", "produto"]}
+    columns:
+      - name: mes
+        description: "Primeiro dia do mês do pagamento."
+        data_tests: [not_null]
+      - name: produto
+        description: "Minério de ferro, Cromita ou Manganês (cromo e cromita contam como Cromita)."
+        data_tests: [not_null]
+      - name: valor_recolhido_brl
+        description: "CFEM total paga no Brasil no mês, em reais."
+        data_tests:
+          - not_null
+          - maior_que:
+              arguments: {valor: -1}
+      - name: estados
+        description: "Estados com pagamento do produto no mês."
+      - name: municipios
+        description: "Municípios com pagamento do produto no mês."
+      - name: pagamentos
+        description: "Número de pagamentos (linhas da fonte)."
+      - name: mes_incompleto
+        description: "true quando a ANM ainda não publicou o mês por inteiro (ver mart_cfem_completude). Não use esses meses em totais, médias ou tendências."
+        data_tests: [not_null]
+
+  - name: mart_cfem_estado_mensal
+    description: "CFEM (royalty da mineração, ANM) por mês, produto e ESTADO, em reais, com a participação de cada estado no mês. Use só quando a pergunta for sobre estados; o total do Brasil está em mart_cfem_mensal. Meses com mes_incompleto = true não estão completos."
+    meta:
+      uso: "Painel: onde a mineração paga royalty"
+      fonte: "ANM, arquivo baixado à mão (dados/manual/anm)"
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["mes", "produto", "uf"]}
+    columns:
+      - name: mes
+        description: "Primeiro dia do mês do pagamento."
+        data_tests: [not_null]
+      - name: produto
+        description: "Minério de ferro, Cromita ou Manganês (cromo e cromita contam como Cromita)."
+        data_tests: [not_null]
+      - name: uf
+        description: "Estado da mina (onde a CFEM é devida)."
+      - name: valor_recolhido_brl
+        description: "CFEM paga no mês, em reais."
+        data_tests:
+          - not_null
+          - maior_que:
+              arguments: {valor: -1}
+      - name: participacao_uf_pct
+        description: "Participação do estado no total pago do produto no mês, em %."
+      - name: municipios
+        description: "Municípios com pagamento do produto no estado e mês."
+      - name: pagamentos
+        description: "Número de pagamentos (linhas da fonte)."
+      - name: mes_incompleto
+        description: "true quando a ANM ainda não publicou o mês por inteiro (ver mart_cfem_completude). Não use esses meses em totais, médias ou tendências."
+        data_tests: [not_null]
+
+  - name: mart_cfem_completude
+    description: "Governança da CFEM: uma linha por mês do arquivo da ANM, com o total de pagamentos publicados (todas as substâncias) e se o mês está completo. Inclui meses sem nenhum pagamento de ferro, cromita ou manganês, que não aparecem em mart_cfem_mensal. Em 12/2026: completo até jun/2026; jul a nov/2026 incompletos (a ANM publicou só algumas centenas de pagamentos por mês, contra 10 a 20 mil)."
+    meta:
+      uso: "Página de governança: até quando a CFEM é confiável?"
+    columns:
+      - name: mes
+        description: "Primeiro dia do mês do pagamento."
+        data_tests: [not_null, unique]
+      - name: linhas_fonte
+        description: "Pagamentos publicados no mês, todas as substâncias."
+      - name: valor_total_brl
+        description: "CFEM total paga no mês, todas as substâncias, em reais."
+      - name: mediana_linhas_12m
+        description: "Mediana de pagamentos por mês nos 12 meses anteriores."
+      - name: linhas_pct_da_mediana
+        description: "Pagamentos do mês como % da mediana dos 12 meses anteriores."
+      - name: mes_incompleto
+        description: "true quando os pagamentos do mês ficaram abaixo de 50% da mediana dos 12 meses anteriores: a ANM ainda não publicou o mês por inteiro."
+        data_tests: [not_null]
+      - name: eh_ultimo_mes_do_arquivo
+        description: "Último mês do arquivo, sempre em andamento."
+
+  - name: mart_producao_anual
+    description: "Produção de minério de ferro, cromita (cromo) e manganês por ano e estado, do Anuário Mineral Brasileiro (ANM): produção bruta (ROM, como sai da mina), beneficiada (depois da usina), metal contido, teor e vendas em reais. Dado anual e declaratório; o ano mais recente pode ser retificado."
+    meta:
+      uso: "Painel: quanto o Brasil produz, e onde"
+      fonte: "ANM, arquivo baixado à mão (dados/manual/anm)"
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["ano", "produto", "uf"]}
+    columns:
+      - name: ano
+        description: "Ano-base (ano da produção)."
+        data_tests: [not_null]
+      - name: produto
+        description: "Minério de ferro, Cromita ou Manganês."
+        data_tests: [not_null]
+      - name: uf
+        description: "Estado da mina."
+      - name: producao_rom_t
+        description: "Produção bruta (minério ROM, como sai da mina), em toneladas."
+      - name: producao_beneficiada_t
+        description: "Produção depois do beneficiamento, em toneladas."
+      - name: contido_t
+        description: "Metal contido na produção beneficiada, em toneladas (Fe no ferro, Mn no manganês, Cr2O3 no cromo)."
+      - name: elemento_contido
+        description: "Elemento ou óxido do contido (Fe, Mn, Cr2O3)."
+      - name: teor_contido_pct
+        description: "Teor médio: contido / produção beneficiada, em %."
+        data_tests:
+          - entre:
+              arguments: {minimo: 0, maximo: 100}
+      - name: venda_beneficiada_t
+        description: "Toneladas vendidas da produção beneficiada (mercado interno e externo)."
+      - name: valor_venda_beneficiada_brl
+        description: "Valor das vendas da produção beneficiada, em reais."
+      - name: preco_medio_venda_brl_t
+        description: "Valor de venda / toneladas vendidas, em reais por tonelada."
+      - name: participacao_uf_pct
+        description: "Participação do estado na produção beneficiada do produto no ano, em %."
+
   - name: mart_ferro_brasil_vs_mundo
     description: "Preço internacional do minério de ferro (FMI, CFR China, 62% Fe, tonelada seca) contra o FOB brasileiro dos finos e granulado, por mês. A diferença inclui frete até a China, umidade e teor; não é só desconto comercial."
     meta:

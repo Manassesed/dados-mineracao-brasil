@@ -19,6 +19,8 @@ vars:
   # Nesses meses o preço médio reflete poucos embarques e pode oscilar sem mudança real de mercado.
   volume_baixo_pct_mediana: 25
   volume_baixo_meses_minimos: 6   # meses anteriores com dado exigidos para comparar; com menos, não marca
+  # CFEM (ANM): mês incompleto quando o total de linhas da fonte fica abaixo deste % da mediana dos 12 meses anteriores.
+  cfem_completude_pct: 50
 
 models:
   aama_dados:

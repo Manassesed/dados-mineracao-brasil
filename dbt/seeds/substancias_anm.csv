@@ -1,0 +1,10 @@
+fonte,substancia,produto
+cfem,MINÉRIO DE FERRO,Minério de ferro
+cfem,FERRO,Minério de ferro
+cfem,MINÉRIO DE MANGANÊS,Manganês
+cfem,MANGANÊS,Manganês
+cfem,CROMITA,Cromita
+cfem,CROMO,Cromita
+amb,Ferro,Minério de ferro
+amb,Manganês,Manganês
+amb,Cromo,Cromita

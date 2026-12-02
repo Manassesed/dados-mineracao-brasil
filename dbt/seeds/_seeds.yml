@@ -44,3 +44,28 @@ seeds:
       - name: fonte
         description: "Onde a conferência foi feita."
         data_tests: [not_null]
+
+  - name: substancias_anm
+    description: "De-para das substâncias da ANM para os produtos do projeto. A CFEM usa nomes em maiúsculas e às vezes o metal ('FERRO') no lugar do minério ('MINÉRIO DE FERRO'); o Anuário Mineral usa o metal ('Ferro', 'Cromo'). Cromo e cromita contam como Cromita. Substâncias fora desta tabela ficam fora dos marts da ANM."
+    meta:
+      dono: "Equipe de dados (estudo)"
+      classificacao: "publico"
+    config:
+      column_types: {fonte: varchar, substancia: varchar, produto: varchar}
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["fonte", "substancia"]}
+    columns:
+      - name: fonte
+        description: "cfem (arrecadação) ou amb (Anuário Mineral Brasileiro)."
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["cfem", "amb"]
+      - name: produto
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ["Minério de ferro", "Cromita", "Manganês"]

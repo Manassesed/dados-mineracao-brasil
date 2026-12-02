@@ -24,11 +24,15 @@ Os dados para isso são públicos, mas estão espalhados, em formatos diferentes
 | Banco Central (SGS, série 1) | Dólar comercial diário |
 | FMI, via FRED (PIORECRUSDM) | Preço internacional do minério de ferro, CFR China 62% Fe |
 | Open-Meteo | Chuva diária num ponto configurável |
+| ANM: arrecadação da CFEM | Royalty da mineração pago por mês, substância, estado e município |
+| ANM: Anuário Mineral Brasileiro | Produção bruta e beneficiada por ano, substância e estado, com teor e vendas |
+
+**ANM: arquivo baixado à mão.** O site de dados abertos da ANM tem um firewall que bloqueia programas (resposta 403), e o projeto não tenta contornar o bloqueio. Os três arquivos são baixados pelo navegador (links em `config/fontes.json`, catálogo no dados.gov.br) e salvos em `dados/manual/anm/`. A ingestão lê a pasta; se faltar um arquivo, avisa e mantém os dados anteriores. O frescor dessas fontes mede a data do arquivo: aviso depois de 45 dias. A coluna CPF/CNPJ da CFEM não entra no banco, porque em pessoa física é dado pessoal.
 
 ## Arquitetura
 
 ```
-APIs públicas
+APIs públicas + arquivos da ANM (baixados à mão)
    -> raw      (texto exatamente como veio + fonte, URL e data da ingestão)
    -> staging  (tipos, nomes e tabela mestre de produtos)
    -> marts    (tabelas de negócio, prontas para Power BI ou painel)
@@ -42,7 +46,7 @@ APIs públicas
 
 ## Governança
 
-- **79 verificações de qualidade** a cada execução: chaves únicas, campos obrigatórios, faixas de valor, relacionamento com a tabela mestre de produtos e testes de regra de negócio.
+- **Mais de 130 verificações de qualidade** a cada execução: chaves únicas, campos obrigatórios, faixas de valor, relacionamento com a tabela mestre de produtos e testes de regra de negócio.
 - **Alerta de dado desatualizado**: aviso se uma fonte passa 7 dias sem atualizar, erro após 30.
 - **Alertas conferidos por uma pessoa**: um salto do dólar acima de 5% gera aviso até alguém registrar em `alertas_dolar_conferidos.csv` se foi choque real ou erro da fonte, com o motivo e onde conferiu. Exemplo: 26/10/2026, +9,19%, choque real (reação ao 2º turno da eleição), conferido na PTAX do Banco Central.
 - **Documentação e linhagem** de cada tabela e coluna (`dbt docs`).
@@ -53,11 +57,13 @@ APIs públicas
 
 ## O que os testes encontraram
 
-Os testes não ficaram só de enfeite. Três regras do projeto nasceram de testes que reprovaram:
+Os testes não ficaram só de enfeite. Estas regras do projeto nasceram de testes que reprovaram ou de conferências nos dados:
 
 - **Meses faltando.** A API respondia "sucesso", mas os dezembros não vinham: ela aplica o intervalo de meses a cada ano. O teste de completude pegou, e a ingestão passou a consultar ano a ano.
 - **Amostras distorcendo o preço.** Envios de poucos quilos com valor alto puxavam a média para cima. Virou a regra `eh_amostra` (abaixo de 1 t).
 - **Lotes pequenos de cromita a ~US$ 4.000/t.** Eram vendas reais, mas não representam o minério a granel. Virou a regra `eh_lote_pequeno` (abaixo de 10 t), que fica fora das médias.
+- **CFEM com meses pela metade.** Em 12/2026, o arquivo da ANM trazia de 10 a 20 mil pagamentos por mês até junho e só algumas centenas de julho a novembro. Virou a tabela `mart_cfem_completude` e a marcação `mes_incompleto`: um mês abaixo de 50% da mediana de 12 meses fica fora de totais, e um teste avisa enquanto o buraco existir. O agente diz que o mês ainda não foi publicado em vez de dizer que não houve pagamento.
+- **Quantidade declarada na CFEM com erros grosseiros.** Em alguns meses, o ferro somava trilhões de toneladas (erro de declaração). Os marts usam só o valor pago em reais, que é estável.
 
 ## Exemplos de resposta (dados até outubro de 2026)
 
@@ -80,6 +86,10 @@ Os números mudam a cada atualização mensal.
 | `mart_indicadores_mensais` | Visão mensal de mercado, câmbio e clima |
 | `mart_alertas_dolar` | O dólar teve algum salto fora do normal? |
 | `mart_sensibilidade_lote_pequeno` | O preço muda se a regra de lote pequeno mudar? |
+| `mart_producao_anual` | Quanto o Brasil produz de cada minério, e em que estado? (ANM, anual) |
+| `mart_cfem_mensal` | Quanto a mineração pagou de royalty no mês? (ANM) |
+| `mart_cfem_estado_mensal` | Em que estados a CFEM é paga? (ANM) |
+| `mart_cfem_completude` | Até quando a CFEM está completa? (ANM) |
 
 ## Como rodar
 
@@ -169,7 +179,7 @@ Nas perguntas mistas, o roteador também divide a pergunta em duas partes, uma p
 
 ## Próximos passos
 
-- Novas fontes públicas: ANM (produção mineral) e ANTAQ (movimentação nos portos).
+- Nova fonte pública: ANTAQ (movimentação nos portos), também com download manual (o site bloqueia programas).
 - Repetir o fluxo no Microsoft Fabric para comparar.
 
 ## Sobre

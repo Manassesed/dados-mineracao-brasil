@@ -26,10 +26,11 @@ import rag  # noqa: E402
 
 ROTAS = ("sql", "rag", "ambos", "fora")
 
-INSTRUCAO_ROTEADOR = """Você é o roteador de um assistente sobre exportação brasileira de minério de ferro, cromita e
-manganês, com dois especialistas:
+INSTRUCAO_ROTEADOR = """Você é o roteador de um assistente sobre exportação e produção brasileira de minério de ferro,
+cromita e manganês, com dois especialistas:
 - sql: consulta um banco com números mensais de exportação e importação (toneladas, valor FOB, preço por
-  tonelada, países, estados, portos, tipos como pelota e finos), preço internacional do ferro (FMI), dólar,
+  tonelada, países, estados, portos, tipos como pelota e finos), produção anual por estado e royalty da
+  mineração (CFEM) por mês e estado, ambos da ANM, preço internacional do ferro (FMI), dólar,
   chuva, alertas de câmbio e a análise de sensibilidade do corte de lote pequeno.
 - rag: lê a documentação do projeto: por que cada regra existe (amostra, lote pequeno), como os dados são
   buscados e testados, o que cada tabela significa, alertas já conferidos e o motivo, decisões e como rodar.

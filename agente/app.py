@@ -40,6 +40,8 @@ EXEMPLOS = [
     "Como o preço do manganês exportado variou mês a mês em 2026?",
     "Por que envios abaixo de 10 toneladas ficam fora do preço médio?",
     "Quanto o dólar variou em 26 de outubro de 2026 e isso foi erro nos dados?",
+    "Quais estados mais produziram minério de ferro em 2025?",
+    "Quanto o minério de ferro pagou de CFEM por mês em 2026?",
 ]
 
 ROTULO_ROTA = {
@@ -75,6 +77,9 @@ def frescor(a: hibrido.AgenteHibrido) -> dict:
                 "select max(mes) from marts.mart_ferro_brasil_vs_mundo")[0][0],
             "Dólar (Banco Central)": a.consultar(
                 "select max(mes) from marts.mart_indicadores_mensais where brl_por_usd_medio is not null")[0][0],
+            "CFEM completa (ANM)": a.consultar(
+                "select max(mes) from marts.mart_cfem_completude where not mes_incompleto")[0][0],
+            "Produção anual (ANM)": a.consultar("select max(ano) from marts.mart_producao_anual")[0][0],
         }
     return st.session_state.frescor
 
@@ -171,11 +176,16 @@ a = agente()
 with st.sidebar:
     st.markdown("### ⛏️ Dados públicos de mineração")
     st.caption("Exportação brasileira de minério de ferro, cromita e manganês, dólar e preço internacional. "
-               "Fontes públicas: Comex Stat, Banco Central, FMI e Open-Meteo.")
+               "Fontes públicas: Comex Stat, Banco Central, FMI, Open-Meteo e ANM.")
     if a:
         st.markdown("**Dados até**")
         for nome, mes in frescor(a).items():
-            st.caption(f"{nome}: {mes:%m/%Y}" if mes else f"{nome}: sem dados")
+            if not mes:
+                st.caption(f"{nome}: sem dados")
+            elif isinstance(mes, int):                      # fonte anual: só o ano
+                st.caption(f"{nome}: {mes}")
+            else:
+                st.caption(f"{nome}: {mes:%m/%Y}")
     st.markdown("**Experimente**")
     for i, ex in enumerate(EXEMPLOS):
         if st.button(ex, key=f"ex{i}", use_container_width=True):

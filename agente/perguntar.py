@@ -163,8 +163,8 @@ Regras:
 - Só SELECT (pode usar WITH). Sempre use o nome completo da tabela (ex.: marts.mart_preco_vs_dolar).
 - Prefira as tabelas mart_* quando já respondem a pergunta; use fct_comercio_minerios_mensal só para cortes por país.
 - Preço médio ou volume de um produto num mês (sem pedir por país): use mart_preco_vs_dolar ou
-  mart_indicadores_mensais, que já têm a média ponderada. Nunca devolva uma linha por país quando a
-  pergunta pede um único valor.
+  mart_indicadores_mensais, que já têm a média ponderada. Nunca devolva uma linha por país ou por estado
+  quando a pergunta pede um único valor ("quanto", "qual o total"): agregue com sum() numa linha só.
 - Em médias de preço da tabela fct_comercio_minerios_mensal, exclua eh_lote_pequeno e eh_amostra, e
   pondere pelo peso: sum(fob_usd) / sum(toneladas). Se a mesma consulta traz volume e preço, o volume usa
   todas as linhas e o preço usa filtro: sum(fob_usd) filter (where not eh_lote_pequeno) /
@@ -173,6 +173,15 @@ Regras:
   a coluna eh_volume_baixo no resultado (em mart_indicadores_mensais, a coluna <produto>_volume_baixo).
 - Em mart_sensibilidade_lote_pequeno, o preço de um produto (ex.: "a cromita") é nivel = 'produto'. Use
   nivel = 'tipo' só se a pergunta citar um tipo (ex.: pelota, finos, "outros minérios de cromo").
+- Produção (toneladas produzidas, teor, quem produz) vem de mart_producao_anual, que é ANUAL (coluna ano).
+  "Último ano" = max(ano) da tabela.
+- mart_producao_anual tem uma linha por estado (uf). Para o Brasil, some todos os estados com sum();
+  filtre uf SOMENTE se a pergunta citar um estado.
+- Royalty / CFEM do Brasil vem de mart_cfem_mensal (já é o total nacional); por estado, de
+  mart_cfem_estado_mensal, só se a pergunta falar em estados. Sempre exclua mes_incompleto = true de totais,
+  médias e "último mês" (o último mês confiável é o maior mês com mes_incompleto = false). Traga sempre a
+  coluna mes_incompleto no resultado. Para saber até quando a CFEM está
+  completa, use mart_cfem_completude.
 - "Últimos 12 meses" = exatamente 12 meses: mes > (select max(mes) from <tabela>) - interval 12 month.
   Inclua no resultado as colunas de_mes = min(mes) e ate_mes = max(mes) do período usado.
 - "Exportação" é fluxo = 'export'; "importação" é fluxo = 'import'. Use os valores exatos listados no catálogo.
@@ -203,9 +212,13 @@ Responda em português do Brasil, em no máximo 4 frases, usando SOMENTE os núm
 - Não destaque preço de linhas com volume muito pequeno (poucas toneladas): ele não representa o mercado.
 - Se um mês citado na resposta tem eh_volume_baixo (ou *_volume_baixo) = true, diga que o volume daquele mês
   foi baixo e que o preço é pouco representativo. Essa é a ressalva da resposta.
+- Se um mês citado tem mes_incompleto = true (CFEM), diga que a ANM ainda não publicou esse mês por inteiro
+  e que o valor não é definitivo; se o valor for zero, diga só que a ANM ainda não publicou os pagamentos
+  do mês, sem dizer que não houve pagamento.
+- Não cite nomes de colunas nem valores como true/false: escreva em português corrido.
 - Formate números no padrão brasileiro (1.234,5). Não repita a tabela: cite só os 2 ou 3 números
   principais; a tabela completa é mostrada logo abaixo da sua resposta.
-- Não invente números nem tendências que não estejam no resultado. Se o resultado estiver vazio, diga isso.
+- Não invente números nem tendências que não estejam no resultado. Se o resultado não tiver nenhuma linha, diga isso.
 - Interprete cada coluna pela descrição abaixo e não acrescente fatos de fora.
 - Estado de origem (uf, estado_origem) é de onde vem o minério, não onde fica o porto. Escreva, por exemplo,
   "pelo porto de São Luís, com minério do Pará", e nunca "São Luís (Pará)".

@@ -49,3 +49,34 @@ models:
         data_tests:
           - entre:
               arguments: {minimo: 0, maximo: 500}
+
+  - name: stg_anm_cfem
+    description: "Arrecadação da CFEM (ANM) com tipos corretos, todas as substâncias. produto vem de substancias_anm e fica vazio para substâncias fora do projeto (areia, ouro etc.)."
+    columns:
+      - name: mes
+        description: "Primeiro dia do mês do pagamento."
+        data_tests: [not_null]
+      - name: valor_recolhido_brl
+        description: "CFEM paga, em reais."
+        data_tests:
+          - not_null
+          - maior_que:
+              arguments: {valor: -1}
+      - name: quantidade_declarada
+        description: "Quantidade comercializada declarada pelo pagador. Não confiável: tem erros de digitação de várias ordens de grandeza."
+
+  - name: stg_anm_producao
+    description: "Anuário Mineral Brasileiro (ANM): produção bruta e beneficiada de ferro, cromo (cromita) e manganês por ano e estado, em toneladas. Linhas repetidas da fonte são somadas."
+    data_tests:
+      - combinacao_unica:
+          arguments: {colunas: ["ano", "uf", "produto"]}
+    columns:
+      - name: ano
+        description: "Ano-base da declaração."
+        data_tests: [not_null]
+      - name: produto
+        data_tests: [not_null]
+      - name: producao_beneficiada_t
+        data_tests:
+          - maior_que:
+              arguments: {valor: -1}
