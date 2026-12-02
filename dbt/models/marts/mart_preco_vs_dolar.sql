@@ -25,11 +25,29 @@ mensal as (
     from comercio e
     join cambio c on c.mes = e.mes
     where e.toneladas > 0
+),
+
+-- Referência de volume: mediana dos 12 meses anteriores (sem o próprio mês) do mesmo fluxo e produto.
+-- Mediana, e não média, para que outro mês fora da curva não puxe a referência.
+referencia as (
+    select
+        *,
+        median(toneladas) over janela_12m as mediana_12m_t,
+        count(*) over janela_12m          as meses_referencia
+    from mensal
+    window janela_12m as (partition by fluxo, produto order by mes
+                          range between interval 12 month preceding and interval 1 month preceding)
 )
 
 select
-    *,
+    fluxo, produto, mes, toneladas, preco_usd_por_t, brl_por_usd_medio, preco_brl_por_t,
     round((preco_usd_por_t / lag(preco_usd_por_t) over (partition by fluxo, produto order by mes) - 1) * 100, 2)     as var_preco_usd_pct,
-    round((brl_por_usd_medio / lag(brl_por_usd_medio) over (partition by fluxo, produto order by mes) - 1) * 100, 2) as var_dolar_pct
-from mensal
+    round((brl_por_usd_medio / lag(brl_por_usd_medio) over (partition by fluxo, produto order by mes) - 1) * 100, 2) as var_dolar_pct,
+    round(mediana_12m_t, 1)                                                          as mediana_12m_t,
+    case when meses_referencia >= {{ var('volume_baixo_meses_minimos') }}
+         then round(toneladas / mediana_12m_t * 100, 1) end                          as volume_pct_da_mediana,
+    -- Corte em dbt_project.yml (volume_baixo_pct_mediana). Sem histórico suficiente, fica false.
+    coalesce(meses_referencia >= {{ var('volume_baixo_meses_minimos') }}
+             and toneladas < mediana_12m_t * {{ var('volume_baixo_pct_mediana') }} / 100.0, false) as eh_volume_baixo
+from referencia
 order by fluxo, produto, mes

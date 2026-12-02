@@ -30,6 +30,18 @@ chuva as (
     group by 1
 ),
 
+-- Marcação de volume baixo, calculada em mart_preco_vs_dolar (regra em dbt_project.yml).
+volume_baixo as (
+    select
+        mes,
+        bool_or(eh_volume_baixo) filter (where fluxo = 'export' and produto = 'Minério de ferro') as ferro_volume_baixo,
+        bool_or(eh_volume_baixo) filter (where fluxo = 'export' and produto = 'Cromita')          as cromita_export_volume_baixo,
+        bool_or(eh_volume_baixo) filter (where fluxo = 'import' and produto = 'Cromita')          as cromita_import_volume_baixo,
+        bool_or(eh_volume_baixo) filter (where fluxo = 'export' and produto = 'Manganês')         as manganes_volume_baixo
+    from {{ ref('mart_preco_vs_dolar') }}
+    group by mes
+),
+
 meses as (
     select mes from comercio
     union select mes from cambio
@@ -49,9 +61,14 @@ select
     round(c.variacao_cambio_no_mes, 4)                                  as variacao_cambio_no_mes,
     ch.chuva_mm,
     ch.dias_chuva_forte,
-    co.mes is not null                                                  as comercio_publicado
+    co.mes is not null                                                  as comercio_publicado,
+    vb.ferro_volume_baixo,
+    vb.cromita_export_volume_baixo,
+    vb.cromita_import_volume_baixo,
+    vb.manganes_volume_baixo
 from meses m
 left join comercio co on co.mes = m.mes
+left join volume_baixo vb on vb.mes = m.mes
 left join cambio c on c.mes = m.mes
 left join chuva ch on ch.mes = m.mes
 order by m.mes

@@ -8,6 +8,7 @@ Cada pergunta tem uma consulta SQL de referência, escrita à mão. O valor espe
 então os testes continuam válidos depois de cada atualização mensal. A pergunta passa se a tabela devolvida
 pelo agente contém o valor esperado (números com 1% de tolerância; texto sem diferenciar maiúsculas).
 Perguntas com "espera_recusa" passam se o agente não gera SQL.
+Com "resposta_contem" (lista de termos), o texto da resposta também precisa ter ao menos um dos termos.
 """
 from __future__ import annotations
 
@@ -78,6 +79,10 @@ def main() -> int:
             detalhe = f"esperado {perguntar.formatar_valor(esperado)}"
             if not ok:
                 detalhe += f" | agente devolveu {r['linhas'][:3]} | SQL: {r['sql']}"
+            termos = caso.get("resposta_contem")
+            if termos and not any(t.lower() in r["resposta"].lower() for t in termos):
+                ok = False
+                detalhe += f" | resposta sem nenhum de {termos}: {r['resposta'][:200]!r}"
         aprovadas += ok
         print(f"{'OK   ' if ok else 'FALHA'} {caso['id']} ({segundos:.0f} s): {detalhe}")
 

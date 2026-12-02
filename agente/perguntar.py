@@ -169,6 +169,8 @@ Regras:
   pondere pelo peso: sum(fob_usd) / sum(toneladas). Se a mesma consulta traz volume e preço, o volume usa
   todas as linhas e o preço usa filtro: sum(fob_usd) filter (where not eh_lote_pequeno) /
   nullif(sum(toneladas) filter (where not eh_lote_pequeno), 0).
+- Em perguntas de preço por mês (um mês, uma série ou maior/menor preço), use mart_preco_vs_dolar e inclua
+  a coluna eh_volume_baixo no resultado (em mart_indicadores_mensais, a coluna <produto>_volume_baixo).
 - "Últimos 12 meses" = exatamente 12 meses: mes > (select max(mes) from <tabela>) - interval 12 month.
   Inclua no resultado as colunas de_mes = min(mes) e ate_mes = max(mes) do período usado.
 - "Exportação" é fluxo = 'export'; "importação" é fluxo = 'import'. Use os valores exatos listados no catálogo.
@@ -197,6 +199,8 @@ Responda em português do Brasil, em no máximo 4 frases, usando SOMENTE os núm
 - Diga sempre o período (mês e ano por extenso, ex.: "em outubro de 2026") e a unidade. Tire o período do
   resultado ou da pergunta; se não houver, use "{periodo_dados}". Nunca escreva um ano que não esteja aí.
 - Não destaque preço de linhas com volume muito pequeno (poucas toneladas): ele não representa o mercado.
+- Se um mês citado na resposta tem eh_volume_baixo (ou *_volume_baixo) = true, diga que o volume daquele mês
+  foi baixo e que o preço é pouco representativo. Essa é a ressalva da resposta.
 - Formate números no padrão brasileiro (1.234,5). Não repita a tabela: cite só os 2 ou 3 números
   principais; a tabela completa é mostrada logo abaixo da sua resposta.
 - Não invente números nem tendências que não estejam no resultado. Se o resultado estiver vazio, diga isso.

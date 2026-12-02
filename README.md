@@ -49,6 +49,7 @@ APIs públicas
 - **Rastreabilidade**: cada linha bruta guarda de onde veio e quando.
 - **Regras de negócio versionadas no Git**, com o motivo de cada uma. Os cortes de amostra (1 t) e lote pequeno (10 t) ficam em `dbt_project.yml` (`vars`), num lugar só.
 - **Análise de sensibilidade das regras**: `mart_sensibilidade_lote_pequeno` recalcula todo mês o preço médio com cortes de 1, 5, 10 e 20 t. Se a diferença para o corte em uso passar de 5%, um teste avisa. Em 12/2026, a diferença máxima foi de 1,09% (cromita): a regra tira os lotes que distorcem o preço por país sem mudar as médias.
+- **Meses com volume baixo marcados**: `eh_volume_baixo` em `mart_preco_vs_dolar` (e `*_volume_baixo` em `mart_indicadores_mensais`) marca o mês em que a tonelagem ficou abaixo de 25% da mediana dos 12 meses anteriores do mesmo produto e fluxo. Nesses meses o preço médio vem de poucos embarques. Exemplo: o manganês em abril de 2026 saiu a US$ 146,54/t, mas com 6 mil t, cerca de 6% do normal. O agente avisa quando cita um desses meses.
 
 ## O que os testes encontraram
 
@@ -72,7 +73,7 @@ Os números mudam a cada atualização mensal.
 | Tabela | Pergunta que responde |
 |---|---|
 | `fct_comercio_minerios_mensal` | Base: mês, produto, país, toneladas, valor e preço por tonelada |
-| `mart_preco_vs_dolar` | O preço acompanha o dólar? |
+| `mart_preco_vs_dolar` | O preço acompanha o dólar? O volume do mês foi normal? |
 | `mart_preco_por_tipo` | Quanto vale a qualidade? |
 | `mart_ferro_brasil_vs_mundo` | O Brasil vende com desconto lá fora? |
 | `mart_estado_porto_12m` | Quem exporta e por qual porto? |

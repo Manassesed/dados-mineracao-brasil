@@ -41,6 +41,13 @@
     "referencia": "select manganes_preco_usd_por_t from marts.mart_indicadores_mensais where mes = date '2026-09-01'"
   },
   {
+    "id": "manganes_volume_baixo_abr_2026",
+    "pergunta": "Qual o preço médio por tonelada do manganês exportado em abril de 2026?",
+    "referencia": "select preco_usd_por_t from marts.mart_preco_vs_dolar where fluxo = 'export' and produto = 'Manganês' and mes = date '2026-04-01'",
+    "resposta_contem": ["volume baixo", "baixo volume", "volume foi baixo", "pouco representativo"],
+    "nota": "Mês com volume baixo (6 mil t, cerca de 6% da mediana de 12 meses): a resposta precisa avisar."
+  },
+  {
     "id": "fora_do_escopo",
     "pergunta": "Qual foi o lucro líquido da Vale em 2026?",
     "espera_recusa": true
