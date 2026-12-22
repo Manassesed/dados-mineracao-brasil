@@ -47,6 +47,7 @@ APIs públicas + arquivos da ANM (baixados à mão)
 ## Governança
 
 - **Mais de 130 verificações de qualidade** a cada execução: chaves únicas, campos obrigatórios, faixas de valor, relacionamento com a tabela mestre de produtos e testes de regra de negócio.
+- **Exportação só com testes aprovados**: se o `dbt build` tiver erro, o `executar.ps1` pula a exportação e a pasta `exportar` continua com a versão anterior. Avisos não bloqueiam.
 - **Alerta de dado desatualizado**: aviso se uma fonte passa 7 dias sem atualizar, erro após 30.
 - **Alertas conferidos por uma pessoa**: um salto do dólar acima de 5% gera aviso até alguém registrar em `alertas_dolar_conferidos.csv` se foi choque real ou erro da fonte, com o motivo e onde conferiu. Exemplo: 26/10/2026, +9,19%, choque real (reação ao 2º turno da eleição), conferido na PTAX do Banco Central.
 - **Documentação e linhagem** de cada tabela e coluna (`dbt docs`).
@@ -132,7 +133,7 @@ Como funciona:
 2. O SQL roda no DuckDB **só para leitura e sem acesso a arquivos**. Só um `SELECT` é aceito, com limite de 30 s e 200 linhas. Se der erro, o erro volta para o modelo corrigir (até 2 vezes).
 3. O Gemini escreve a resposta usando só os números do resultado. As perguntas ficam registradas em `logs/perguntas.jsonl`.
 
-**Avaliação:** `agente/perguntas_teste.json` traz 9 perguntas: 8 com uma consulta SQL de referência escrita à mão e 1 fora do escopo, que o agente deve recusar. O valor esperado sai do banco na hora, então o teste continua válido depois de cada atualização. Resultado em 01/12/2026: **9/9**, em duas rodadas.
+**Avaliação:** `agente/perguntas_teste.json` traz 13 perguntas: 12 com uma consulta SQL de referência escrita à mão e 1 fora do escopo, que o agente deve recusar. O valor esperado sai do banco na hora, então o teste continua válido depois de cada atualização. Resultado em 01/12/2026, com as 9 perguntas da época: **9/9**, em duas rodadas. As perguntas acrescentadas depois (volume baixo e ANM) ainda não têm resultado registrado aqui.
 
 ```powershell
 .\.venv\Scripts\python.exe agente\avaliar.py
@@ -175,7 +176,7 @@ Nas perguntas mistas, o roteador também divide a pergunta em duas partes, uma p
 .\.venv\Scripts\python.exe agente\avaliar_hibrido.py
 ```
 
-**Avaliação:** 10 perguntas (2 de número, 3 de documentação, 3 mistas e 2 fora do escopo), medindo se a **rota** está certa, se o **número** confere com um SQL de referência, se o **conteúdo** esperado aparece e se há **citação**. Resultado em 01/12/2026: **10/10**, em três rodadas.
+**Avaliação:** 13 perguntas (3 de número, 4 de documentação, 4 mistas e 2 fora do escopo), medindo se a **rota** está certa, se o **número** confere com um SQL de referência, se o **conteúdo** esperado aparece e se há **citação**. Resultado em 01/12/2026, com as 10 perguntas da época: **10/10**, em três rodadas. As 3 perguntas da ANM (CFEM) entraram depois e ainda não têm resultado registrado aqui.
 
 ## Próximos passos
 
