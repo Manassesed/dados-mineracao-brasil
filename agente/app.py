@@ -176,7 +176,7 @@ a = agente()
 with st.sidebar:
     st.markdown("### ⛏️ Dados públicos de mineração")
     st.caption("Exportação brasileira de minério de ferro, cromita e manganês, dólar e preço internacional. "
-               "Fontes públicas: Comex Stat, Banco Central, FMI, Open-Meteo e ANM.")
+               "Fontes públicas: Comex Stat, Banco Central, FMI, NASA POWER e ANM.")
     if a:
         st.markdown("**Dados até**")
         for nome, mes in frescor(a).items():

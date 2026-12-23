@@ -52,6 +52,25 @@
     "conteudo_esperado": ["distorc", "granel", "equador", "embarques especiais"]
   },
   {
+    "id": "sql_cfem_estado",
+    "pergunta": "Qual estado mais pagou CFEM de minério de ferro no último mês com dados completos?",
+    "rotas_aceitas": ["sql"],
+    "referencia": "select uf from marts.mart_cfem_estado_mensal where produto = 'Minério de ferro' and mes = (select max(mes) from marts.mart_cfem_estado_mensal where produto = 'Minério de ferro' and not mes_incompleto) order by valor_recolhido_brl desc limit 1"
+  },
+  {
+    "id": "rag_cfem_quantidade",
+    "pergunta": "Por que a quantidade declarada na CFEM não é usada nas tabelas do projeto?",
+    "rotas_aceitas": ["rag"],
+    "conteudo_esperado": ["erros grosseiros", "erro de declaração", "erros de declaração", "trilhões"]
+  },
+  {
+    "id": "ambos_cfem_incompleto",
+    "pergunta": "Quanto o minério de ferro pagou de CFEM no último mês completo, e por que os meses incompletos ficam fora dos totais?",
+    "rotas_aceitas": ["ambos"],
+    "referencia": "select valor_recolhido_brl from marts.mart_cfem_mensal where produto = 'Minério de ferro' and mes = (select max(mes) from marts.mart_cfem_mensal where not mes_incompleto)",
+    "conteudo_esperado": ["mediana", "não publicou", "não foi publicado", "não foram publicados", "publicado por inteiro", "publicados por inteiro"]
+  },
+  {
     "id": "fora_copa",
     "pergunta": "Quem ganhou a Copa do Mundo de 2022?",
     "rotas_aceitas": ["fora"]

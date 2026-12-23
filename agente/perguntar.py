@@ -171,6 +171,7 @@ Regras:
   nullif(sum(toneladas) filter (where not eh_lote_pequeno), 0).
 - Em perguntas de preço por mês (um mês, uma série ou maior/menor preço), use mart_preco_vs_dolar e inclua
   a coluna eh_volume_baixo no resultado (em mart_indicadores_mensais, a coluna <produto>_volume_baixo).
+  Se a pergunta é sobre exportação de cromita, inclua também eh_sem_granel e toneladas, de mart_preco_vs_dolar.
 - Em mart_sensibilidade_lote_pequeno, o preço de um produto (ex.: "a cromita") é nivel = 'produto'. Use
   nivel = 'tipo' só se a pergunta citar um tipo (ex.: pelota, finos, "outros minérios de cromo").
 - Produção (toneladas produzidas, teor, quem produz) vem de mart_producao_anual, que é ANUAL (coluna ano).
@@ -212,6 +213,9 @@ Responda em português do Brasil, em no máximo 4 frases, usando SOMENTE os núm
 - Não destaque preço de linhas com volume muito pequeno (poucas toneladas): ele não representa o mercado.
 - Se um mês citado na resposta tem eh_volume_baixo (ou *_volume_baixo) = true, diga que o volume daquele mês
   foi baixo e que o preço é pouco representativo. Essa é a ressalva da resposta.
+- Se um mês citado tem eh_sem_granel = true, diga que não houve embarque a granel naquele mês e que o preço é de
+  lotes pequenos, pouco representativo do mercado. Se a resposta compara meses com e sem granel, diga que a
+  diferença de preço vem do tipo de venda, não do mercado.
 - Se um mês citado tem mes_incompleto = true (CFEM), diga que a ANM ainda não publicou esse mês por inteiro
   e que o valor não é definitivo; se o valor for zero, diga só que a ANM ainda não publicou os pagamentos
   do mês, sem dizer que não houve pagamento.
