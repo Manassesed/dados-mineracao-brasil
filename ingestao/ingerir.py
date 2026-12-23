@@ -24,7 +24,33 @@ BANCO = RAIZ / "dados" / "aama_dados.duckdb"
 # utf-8-sig aceita o arquivo com ou sem BOM (editores do Windows às vezes acrescentam um).
 CONFIG = json.loads((RAIZ / "config" / "fontes.json").read_text(encoding="utf-8-sig"))
 TIMEOUT = 60
+ESPERA_MAX = 120  # segundos; teto para o tempo de espera pedido pela fonte
 AGORA = datetime.now(timezone.utc)
+
+
+def consultar(metodo: str, url: str, rotulo: str, tentativas: int = 4, **opcoes) -> requests.Response:
+    """Consulta uma API e tenta de novo quando o problema é passageiro: limite de consultas (HTTP 429), erro do
+    servidor (5xx) ou queda de conexão. Outros erros (ex.: 404) falham na hora, porque repetir não resolve."""
+    for tentativa in range(1, tentativas + 1):
+        ultima = tentativa == tentativas
+        espera = 15 * tentativa
+        try:
+            resposta = requests.request(metodo, url, timeout=TIMEOUT, **opcoes)
+        except (requests.ConnectionError, requests.Timeout) as erro:
+            if ultima:
+                raise
+            motivo = type(erro).__name__
+        else:
+            if ultima or (resposta.status_code != 429 and resposta.status_code < 500):
+                resposta.raise_for_status()
+                return resposta
+            motivo = f"HTTP {resposta.status_code}"
+            pedida = resposta.headers.get("Retry-After", "")
+            if pedida.isdigit():
+                espera = min(int(pedida), ESPERA_MAX)
+        print(f"      {rotulo}: {motivo}, nova tentativa em {espera}s")
+        time.sleep(espera)
+    raise AssertionError("tentativas precisa ser pelo menos 1")
 
 
 def baixar_cambio() -> list[dict]:
@@ -33,8 +59,7 @@ def baixar_cambio() -> list[dict]:
     inicio = date.fromisoformat(CONFIG["periodo_inicio"])
     url = f"https://api.bcb.gov.br/dados/serie/bcdata.sgs.{serie}/dados"
     params = {"formato": "json", "dataInicial": inicio.strftime("%d/%m/%Y"), "dataFinal": date.today().strftime("%d/%m/%Y")}
-    resposta = requests.get(url, params=params, timeout=TIMEOUT)
-    resposta.raise_for_status()
+    resposta = consultar("GET", url, "câmbio", params=params)
     return [{"data": l["data"], "valor": l["valor"], "_url": resposta.url} for l in resposta.json()]
 
 
@@ -68,15 +93,8 @@ def baixar_comex() -> list[dict]:
                 "details": ["ncm", "country"],
                 "metrics": ["metricFOB", "metricKG"],
             }
-            # O Comex Stat limita a frequência de consultas (HTTP 429): espera e tenta de novo, até 5 vezes.
-            for tentativa in range(6):
-                resposta = requests.post(url, json=corpo, timeout=TIMEOUT)
-                if resposta.status_code != 429 or tentativa == 5:
-                    break
-                espera = int(resposta.headers.get("Retry-After", 15 * (tentativa + 1)))
-                print(f"      comex {fluxo} {ano}: limite de consultas, aguardando {espera}s")
-                time.sleep(espera)
-            resposta.raise_for_status()
+            # O Comex Stat limita a frequência de consultas (HTTP 429), por isso mais tentativas que nas outras fontes.
+            resposta = consultar("POST", url, f"comex {fluxo} {ano}", tentativas=6, json=corpo)
             linhas_saida += [
                 {
                     "fluxo": fluxo, "ano": l["year"], "mes": l["monthNumber"], "ncm": l["coNcm"], "ncm_descricao": l["ncm"],
@@ -98,8 +116,7 @@ def baixar_chuva() -> list[dict]:
         "start_date": CONFIG["periodo_inicio"], "end_date": (date.today() - timedelta(days=7)).isoformat(),
         "daily": "precipitation_sum", "timezone": "America/Sao_Paulo",
     }
-    resposta = requests.get(url, params=params, timeout=TIMEOUT)
-    resposta.raise_for_status()
+    resposta = consultar("GET", url, "chuva", params=params)
     diario = resposta.json()["daily"]
     return [
         {"data": d, "chuva_mm": None if mm is None else str(mm), "local": cfg["local"],
@@ -127,14 +144,7 @@ def baixar_comex_estado_porto() -> list[dict]:
             "details": ["ncm", "state", "urf"],
             "metrics": ["metricFOB", "metricKG"],
         }
-        for tentativa in range(6):
-            resposta = requests.post(url, json=corpo, timeout=TIMEOUT)
-            if resposta.status_code != 429 or tentativa == 5:
-                break
-            espera = int(resposta.headers.get("Retry-After", 15 * (tentativa + 1)))
-            print(f"      comex estado/porto {ano}: limite de consultas, aguardando {espera}s")
-            time.sleep(espera)
-        resposta.raise_for_status()
+        resposta = consultar("POST", url, f"comex estado/porto {ano}", tentativas=6, json=corpo)
         linhas_saida += [
             {
                 "ano": l["year"], "mes": l["monthNumber"], "ncm": l["coNcm"], "uf": l["state"], "urf": l["urf"],
@@ -151,8 +161,7 @@ def baixar_ferro_internacional() -> list[dict]:
     """Preço global do minério de ferro do FMI, republicado pelo FRED (St. Louis Fed) em CSV público, sem chave."""
     url = "https://fred.stlouisfed.org/graph/fredgraph.csv"
     params = {"id": CONFIG["ferro_internacional"]["serie_fred"], "cosd": CONFIG["periodo_inicio"]}
-    resposta = requests.get(url, params=params, timeout=TIMEOUT)
-    resposta.raise_for_status()
+    resposta = consultar("GET", url, "ferro internacional", params=params)
     linhas = list(csv.DictReader(resposta.text.splitlines()))
     serie = CONFIG["ferro_internacional"]["serie_fred"]
     return [{"data": l["observation_date"], "valor": l[serie], "_url": resposta.url} for l in linhas]
