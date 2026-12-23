@@ -1,0 +1,60 @@
+# Verificacao automatica a cada envio. Nao usa dados reais nem a chave do Gemini: confere so o codigo.
+# Os testes de qualidade dos dados continuam no executar.ps1 (dbt build), no PC que tem o banco.
+name: Verificar
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DBT_SEND_ANONYMOUS_USAGE_STATS: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Sintaxe do Python e dos JSON
+        run: |
+          python -m compileall -q agente ingestao
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          for arq in [*Path("agente").glob("*.json"), Path("config/fontes.json")]:
+              dados = json.loads(arq.read_text(encoding="utf-8-sig"))
+              if arq.name.startswith("perguntas_"):
+                  ids = [c["id"] for c in dados]
+                  assert len(ids) == len(set(ids)), f"{arq}: id repetido"
+              print("ok", arq)
+          PY
+
+      # Em 02/12/2026, o "\r" de "agente\rag.py" virou um caractere CR e o indice do RAG parou de atualizar.
+      - name: Scripts PowerShell (sintaxe e caracteres de controle)
+        shell: pwsh
+        run: |
+          $falhas = 0
+          foreach ($arq in Get-ChildItem *.ps1) {
+              $erros = $null
+              [void][System.Management.Automation.Language.Parser]::ParseFile($arq.FullName, [ref]$null, [ref]$erros)
+              foreach ($e in $erros) { Write-Host "$($arq.Name): $e"; $falhas++ }
+              $texto = [IO.File]::ReadAllText($arq.FullName)
+              if ($texto -match '\r(?!\n)|[\x00-\x08\x0B\x0C\x0E-\x1F]') {
+                  Write-Host "$($arq.Name): caractere de controle no meio do texto (caminho com \r, \a, \b...?)"; $falhas++
+              }
+          }
+          if ($falhas) { exit 1 }
+
+      - name: Projeto dbt (modelos, testes e referencias)
+        working-directory: dbt
+        run: |
+          mkdir -p ../dados
+          dbt parse --profiles-dir .

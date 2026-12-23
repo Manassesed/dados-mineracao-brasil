@@ -48,6 +48,7 @@ APIs públicas + arquivos da ANM (baixados à mão)
 
 - **Mais de 130 verificações de qualidade** a cada execução: chaves únicas, campos obrigatórios, faixas de valor, relacionamento com a tabela mestre de produtos e testes de regra de negócio.
 - **Exportação só com testes aprovados**: se o `dbt build` tiver erro, o `executar.ps1` pula a exportação e a pasta `exportar` continua com a versão anterior. Avisos não bloqueiam.
+- **Verificação automática no GitHub**: a cada envio, o código é conferido (Python, JSON, scripts PowerShell e estrutura do dbt), sem dados reais. Os testes de qualidade dos dados rodam no `executar.ps1`.
 - **Alerta de dado desatualizado**: aviso se uma fonte passa 7 dias sem atualizar, erro após 30.
 - **Alertas conferidos por uma pessoa**: um salto do dólar acima de 5% gera aviso até alguém registrar em `alertas_dolar_conferidos.csv` se foi choque real ou erro da fonte, com o motivo e onde conferiu. Exemplo: 26/10/2026, +9,19%, choque real (reação ao 2º turno da eleição), conferido na PTAX do Banco Central.
 - **Documentação e linhagem** de cada tabela e coluna (`dbt docs`).
