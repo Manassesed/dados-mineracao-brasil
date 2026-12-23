@@ -48,6 +48,13 @@
     "nota": "Mês com volume baixo (6 mil t, cerca de 6% da mediana de 12 meses): a resposta precisa avisar."
   },
   {
+    "id": "cromita_sem_granel_out_2026",
+    "pergunta": "Qual o preço médio por tonelada da cromita exportada em outubro de 2026?",
+    "referencia": "select preco_usd_por_t from marts.mart_preco_vs_dolar where fluxo = 'export' and produto = 'Cromita' and mes = date '2026-10-01'",
+    "resposta_contem": ["granel", "lotes pequenos", "pouco representativo"],
+    "nota": "Mês sem embarque a granel (140 t, contra 18 mil t em novembro): a resposta precisa avisar."
+  },
+  {
     "id": "anm_producao_ferro_2025",
     "pergunta": "Quantas toneladas de minério de ferro beneficiado o Brasil produziu em 2025?",
     "referencia": "select sum(producao_beneficiada_t) from marts.mart_producao_anual where ano = 2025 and produto = 'Minério de ferro'"

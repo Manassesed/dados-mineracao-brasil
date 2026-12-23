@@ -54,8 +54,9 @@ APIs públicas + arquivos da ANM (baixados à mão)
 - **Documentação e linhagem** de cada tabela e coluna (`dbt docs`).
 - **Rastreabilidade**: cada linha bruta guarda de onde veio e quando.
 - **Regras de negócio versionadas no Git**, com o motivo de cada uma. Os cortes de amostra (1 t) e lote pequeno (10 t) ficam em `dbt_project.yml` (`vars`), num lugar só.
-- **Análise de sensibilidade das regras**: `mart_sensibilidade_lote_pequeno` recalcula todo mês o preço médio com cortes de 1, 5, 10 e 20 t. Se a diferença para o corte em uso passar de 5%, um teste avisa. Em 12/2026, a diferença máxima foi de 1,09% (cromita): a regra tira os lotes que distorcem o preço por país sem mudar as médias.
+- **Análise de sensibilidade das regras**: `mart_sensibilidade_lote_pequeno` recalcula todo mês o preço médio com cortes de 1, 5, 10 e 20 t. Se a diferença para o corte em uso passar de 5%, um teste avisa. Com dados até novembro de 2026, a diferença máxima foi de 0,49% (cromita): a regra tira os lotes que distorcem o preço por país sem mudar as médias.
 - **Meses com volume baixo marcados**: `eh_volume_baixo` em `mart_preco_vs_dolar` (e `*_volume_baixo` em `mart_indicadores_mensais`) marca o mês em que a tonelagem ficou abaixo de 25% da mediana dos 12 meses anteriores do mesmo produto e fluxo. Nesses meses o preço médio vem de poucos embarques. Exemplo: o manganês em abril de 2026 saiu a US$ 146,54/t, mas com 6 mil t, cerca de 6% do normal. O agente avisa quando cita um desses meses.
+- **Meses sem embarque a granel marcados**: `eh_sem_granel` em `mart_preco_vs_dolar` marca o mês em que a exportação do produto ficou abaixo de 1.000 t. Vale para a cromita: na maioria dos meses saem até 600 t, em geral a US$ 450 a 800/t; em 4 dos 45 meses com dado saiu um volume a granel, acima de 8 mil t, a cerca de US$ 180/t. A regra da mediana não pega isso, porque o normal da cromita já é o lote pequeno. Exemplo: a queda de 63% entre outubro e novembro de 2026 é troca de tipo de venda, não de mercado.
 
 ## O que os testes encontraram
 
@@ -67,12 +68,12 @@ Os testes não ficaram só de enfeite. Estas regras do projeto nasceram de teste
 - **CFEM com meses pela metade.** Em 12/2026, o arquivo da ANM trazia de 10 a 20 mil pagamentos por mês até junho e só algumas centenas de julho a novembro. Virou a tabela `mart_cfem_completude` e a marcação `mes_incompleto`: um mês abaixo de 50% da mediana de 12 meses fica fora de totais, e um teste avisa enquanto o buraco existir. O agente diz que o mês ainda não foi publicado em vez de dizer que não houve pagamento.
 - **Quantidade declarada na CFEM com erros grosseiros.** Em alguns meses, o ferro somava trilhões de toneladas (erro de declaração). Os marts usam só o valor pago em reais, que é estável.
 
-## Exemplos de resposta (dados até outubro de 2026)
+## Exemplos de resposta (dados até novembro de 2026)
 
-- Em outubro de 2026, o minério de ferro brasileiro saiu, em média, a **57,2% do preço internacional**; um ano antes eram 66,4%. Parte da diferença é frete e umidade, não só desconto.
-- A **China** comprou cerca de 71% do ferro, 73% do manganês e 89% da cromita exportados pelo Brasil.
-- Nos 12 meses até outubro, a **pelota** foi vendida por cerca de **72% a mais** por tonelada que os finos; só em outubro, 104% a mais.
-- **88,6%** da cromita exportada nos últimos 12 meses saiu do Amapá: 85,4% pelo porto de Santana e 3,2% por Belém.
+- Em novembro de 2026, os finos e o granulado de minério de ferro brasileiros saíram, em média, a **53,2% do preço internacional**; um ano antes eram 68,6%. Parte da diferença é frete e umidade, não só desconto.
+- Nos 12 meses até novembro, a **China** comprou cerca de 71% do ferro, 70% do manganês e 96% da cromita exportados pelo Brasil.
+- Nos 12 meses até novembro, a **pelota** foi vendida por cerca de **76% a mais** por tonelada que os finos; só em novembro, 109% a mais.
+- **96,4%** da cromita exportada nos 12 meses até novembro saiu do Amapá: 95,3% pelo porto de Santana e 1,1% por Belém.
 
 Os números mudam a cada atualização mensal.
 
@@ -134,7 +135,7 @@ Como funciona:
 2. O SQL roda no DuckDB **só para leitura e sem acesso a arquivos**. Só um `SELECT` é aceito, com limite de 30 s e 200 linhas. Se der erro, o erro volta para o modelo corrigir (até 2 vezes).
 3. O Gemini escreve a resposta usando só os números do resultado. As perguntas ficam registradas em `logs/perguntas.jsonl`.
 
-**Avaliação:** `agente/perguntas_teste.json` traz 13 perguntas: 12 com uma consulta SQL de referência escrita à mão e 1 fora do escopo, que o agente deve recusar. O valor esperado sai do banco na hora, então o teste continua válido depois de cada atualização. Resultado em 01/12/2026, com as 9 perguntas da época: **9/9**, em duas rodadas. As perguntas acrescentadas depois (volume baixo e ANM) ainda não têm resultado registrado aqui.
+**Avaliação:** `agente/perguntas_teste.json` traz 14 perguntas: 13 com uma consulta SQL de referência escrita à mão e 1 fora do escopo, que o agente deve recusar. O valor esperado sai do banco na hora, então o teste continua válido depois de cada atualização. Resultado em 01/12/2026, com as 9 perguntas da época: **9/9**, em duas rodadas. As perguntas acrescentadas depois (volume baixo, cromita sem granel e ANM) ainda não têm resultado registrado aqui.
 
 ```powershell
 .\.venv\Scripts\python.exe agente\avaliar.py

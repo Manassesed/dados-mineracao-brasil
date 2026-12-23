@@ -48,6 +48,10 @@ select
          then round(toneladas / mediana_12m_t * 100, 1) end                          as volume_pct_da_mediana,
     -- Corte em dbt_project.yml (volume_baixo_pct_mediana). Sem histórico suficiente, fica false.
     coalesce(meses_referencia >= {{ var('volume_baixo_meses_minimos') }}
-             and toneladas < mediana_12m_t * {{ var('volume_baixo_pct_mediana') }} / 100.0, false) as eh_volume_baixo
+             and toneladas < mediana_12m_t * {{ var('volume_baixo_pct_mediana') }} / 100.0, false) as eh_volume_baixo,
+    -- Corte absoluto em dbt_project.yml (granel_minimo_t), só para exportação. Na maioria dos meses a cromita sai em
+    -- até 600 t, em geral a US$ 450 a 800/t, e de vez em quando num navio a granel a cerca de US$ 180/t. A mediana não vê isso,
+    -- porque o normal dela já é o lote pequeno. O preço de um tipo de mês não se compara com o do outro.
+    fluxo = 'export' and toneladas < {{ var('granel_minimo_t') }}                    as eh_sem_granel
 from referencia
 order by fluxo, produto, mes

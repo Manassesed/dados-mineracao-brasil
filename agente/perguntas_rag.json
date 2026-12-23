@@ -22,7 +22,7 @@
     "id": "sensibilidade",
     "pergunta": "A regra de lote pequeno muda muito o preço médio? Como isso é verificado?",
     "fontes_esperadas": ["mart_sensibilidade_lote_pequeno", "Governança"],
-    "conteudo_esperado": ["1,09", "5%", "20 t", "cortes"]
+    "conteudo_esperado": ["0,49", "5%", "20 t", "cortes"]
   },
   {
     "id": "ncm_pelota",

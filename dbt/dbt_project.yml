@@ -19,6 +19,9 @@ vars:
   # Nesses meses o preço médio reflete poucos embarques e pode oscilar sem mudança real de mercado.
   volume_baixo_pct_mediana: 25
   volume_baixo_meses_minimos: 6   # meses anteriores com dado exigidos para comparar; com menos, não marca
+  # Mês sem embarque a granel: exportação do produto abaixo deste volume, em toneladas. Conferido em 12/2026: em 41 de
+  # 45 meses a cromita exportada ficou em 600 t ou menos; nos outros 4 passou de 8 mil t. Nenhum mês ficou no meio.
+  granel_minimo_t: 1000
   # CFEM (ANM): mês incompleto quando o total de linhas da fonte fica abaixo deste % da mediana dos 12 meses anteriores.
   cfem_completude_pct: 50
 
