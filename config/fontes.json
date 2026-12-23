@@ -52,7 +52,7 @@
     }
   },
   "chuva": {
-    "descricao": "Chuva diária (Open-Meteo, dados históricos). Ajuste para as coordenadas da mina.",
+    "descricao": "Chuva diária estimada (NASA POWER, parâmetro PRECTOTCORR, licença CC BY 4.0). É a média de uma área de dezenas de km, não a medição de um pluviômetro. Ajuste para as coordenadas da mina.",
     "local": "Marabá-PA (exemplo, trocar pelo local da mina)",
     "latitude": -5.37,
     "longitude": -49.12

@@ -23,11 +23,16 @@ Os dados para isso são públicos, mas estão espalhados, em formatos diferentes
 | Comex Stat (MDIC) | Exportação brasileira por produto (NCM), país, estado e porto, mês a mês |
 | Banco Central (SGS, série 1) | Dólar comercial diário |
 | FMI, via FRED (PIORECRUSDM) | Preço internacional do minério de ferro, CFR China 62% Fe |
-| Open-Meteo | Chuva diária num ponto configurável |
+| NASA POWER | Chuva diária estimada num ponto configurável (média de uma área de dezenas de km) |
 | ANM: arrecadação da CFEM | Royalty da mineração pago por mês, substância, estado e município |
 | ANM: Anuário Mineral Brasileiro | Produção bruta e beneficiada por ano, substância e estado, com teor e vendas |
 
 **ANM: arquivo baixado à mão.** O site de dados abertos da ANM tem um firewall que bloqueia programas (resposta 403), e o projeto não tenta contornar o bloqueio. Os três arquivos são baixados pelo navegador (links em `config/fontes.json`, catálogo no dados.gov.br) e salvos em `dados/manual/anm/`. A ingestão lê a pasta; se faltar um arquivo, avisa e mantém os dados anteriores. O frescor dessas fontes mede a data do arquivo: aviso depois de 45 dias. A coluna CPF/CNPJ da CFEM não entra no banco, porque em pessoa física é dado pessoal.
+
+**Licenças: antes de vender.** Leitura dos termos feita em 23/12/2026; não substitui orientação jurídica.
+- **Chuva (NASA POWER):** CC BY 4.0, permite uso comercial. Citação: "Dados obtidos do projeto POWER, do NASA Langley Research Center, financiado pela NASA Earth Science Division".
+- **Preço internacional do ferro (FMI):** pode ser usado e redistribuído com a citação "Source: International Monetary Fund, Primary Commodity Prices", mas o FMI [pede que o uso comercial seja autorizado](https://www.imf.org/en/About/copyright-and-terms) por copyright@imf.org. **Sem essa autorização, não inclua `mart_ferro_brasil_vs_mundo` em produto pago.** A planilha do Banco Mundial não resolve: ela indica Bloomberg e Thomson Reuters como origem do minério de ferro.
+- **Comex Stat, Banco Central e ANM:** termos ainda não conferidos para uso comercial.
 
 ## Arquitetura
 

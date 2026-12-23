@@ -108,20 +108,22 @@ def baixar_comex() -> list[dict]:
 
 
 def baixar_chuva() -> list[dict]:
-    """Open-Meteo (arquivo histórico). Os últimos dias chegam com atraso, por isso o fim é 7 dias atrás."""
+    """NASA POWER (licença CC BY 4.0). Os últimos dias chegam com atraso, por isso o fim é 7 dias atrás.
+    A NASA marca dia sem valor com um número (fill_value, hoje -999); aqui ele vira vazio, para não virar chuva negativa."""
     cfg = CONFIG["chuva"]
-    url = "https://archive-api.open-meteo.com/v1/archive"
+    url = "https://power.larc.nasa.gov/api/temporal/daily/point"
     params = {
+        "parameters": "PRECTOTCORR", "community": "AG", "format": "JSON",
         "latitude": cfg["latitude"], "longitude": cfg["longitude"],
-        "start_date": CONFIG["periodo_inicio"], "end_date": (date.today() - timedelta(days=7)).isoformat(),
-        "daily": "precipitation_sum", "timezone": "America/Sao_Paulo",
+        "start": CONFIG["periodo_inicio"].replace("-", ""), "end": f"{date.today() - timedelta(days=7):%Y%m%d}",
     }
     resposta = consultar("GET", url, "chuva", params=params)
-    diario = resposta.json()["daily"]
+    corpo = resposta.json()
+    vazio = corpo["header"]["fill_value"]
     return [
-        {"data": d, "chuva_mm": None if mm is None else str(mm), "local": cfg["local"],
+        {"data": f"{d[:4]}-{d[4:6]}-{d[6:]}", "chuva_mm": None if mm is None or mm == vazio else str(mm), "local": cfg["local"],
          "latitude": str(cfg["latitude"]), "longitude": str(cfg["longitude"]), "_url": resposta.url}
-        for d, mm in zip(diario["time"], diario["precipitation_sum"])
+        for d, mm in corpo["properties"]["parameter"]["PRECTOTCORR"].items()
     ]
 
 
@@ -171,7 +173,7 @@ FONTES = {
     "cambio_usd": ("Banco Central do Brasil - SGS", baixar_cambio),
     "comex_minerios": ("Comex Stat - MDIC", baixar_comex),
     "comex_estado_porto": ("Comex Stat - MDIC", baixar_comex_estado_porto),
-    "chuva_diaria": ("Open-Meteo", baixar_chuva),
+    "chuva_diaria": ("NASA POWER", baixar_chuva),
     "ferro_internacional": ("FMI via FRED (St. Louis Fed)", baixar_ferro_internacional),
 }
 

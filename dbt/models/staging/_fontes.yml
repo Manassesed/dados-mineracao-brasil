@@ -10,7 +10,7 @@ sources:
       error_after: {count: 30, period: day}
     meta:
       classificacao: "publico"
-      licenca: "Dados abertos governamentais e Open-Meteo (CC BY 4.0)"
+      licenca: "Varia por fonte: ver a licença em cada tabela. Atenção ao preço do FMI (ferro_internacional) em uso comercial."
     tables:
       - name: cambio_usd
         description: "Dólar comercial, venda, cotação diária. Banco Central do Brasil, SGS série 1."
@@ -47,8 +47,8 @@ sources:
             data_tests: [not_null]
 
       - name: chuva_diaria
-        description: "Chuva diária acumulada no ponto configurado em config/fontes.json (Open-Meteo, arquivo histórico)."
-        meta: {fonte_url: "https://archive-api.open-meteo.com/v1/archive", atualizacao: "diária, com cerca de 5 dias de atraso"}
+        description: "Chuva diária acumulada no ponto configurado em config/fontes.json (NASA POWER, parâmetro PRECTOTCORR). Estimativa média de uma área de dezenas de km, não medição de pluviômetro."
+        meta: {fonte_url: "https://power.larc.nasa.gov/api/temporal/daily/point", atualizacao: "diária, com 2 a 7 dias de atraso", licenca: "CC BY 4.0 (citar NASA POWER)"}
         columns:
           - name: data
             description: "Data, formato aaaa-mm-dd."
@@ -74,7 +74,7 @@ sources:
 
       - name: ferro_internacional
         description: "Preço global do minério de ferro, mensal (FMI, série PIORECRUSDM via FRED): CFR China, 62% de ferro, US$ por tonelada seca."
-        meta: {fonte_url: "https://fred.stlouisfed.org/series/PIORECRUSDM", atualizacao: "mensal, com cerca de 1 mês de atraso", licenca: "dado público do FMI"}
+        meta: {fonte_url: "https://fred.stlouisfed.org/series/PIORECRUSDM", atualizacao: "mensal, com cerca de 1 mês de atraso", licenca: "Direitos do FMI: uso e redistribuição com citação; para uso comercial, pedir permissão a copyright@imf.org (https://www.imf.org/en/About/copyright-and-terms)"}
         columns:
           - name: data
             description: "Primeiro dia do mês, formato aaaa-mm-dd."
